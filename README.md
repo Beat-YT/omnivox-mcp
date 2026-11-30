@@ -11,7 +11,7 @@ Under the hood it runs a persistent Puppeteer browser logged into your Omnivox s
 - **An MCP server**: 34 tools covering all of LEA, MIO messaging, schedule, calendar, documents, assignments, and college news.
 - **An OpenAPI tools gateway**: every MCP tool doubled as a plain HTTP endpoint, with a live catalog and a full OpenAPI 3.1 spec at `GET /openapi.json`. Virtually any assistant or agent framework that supports JSON-described tools can use it.
 - **A raw Omnivox proxy**: `/Mobl/*` passes any request straight through the authenticated session, for direct access to JSON data from the Mobile API directly.
-- **A research effort**: the mobile API this all sits on is undocumented, so we document it ourselves as we reverse-engineer it. The growing field notes live in [`docs/`](docs/README.md).
+- **A research effort**: the mobile API this all sits on is undocumented, so we document it ourselves as we reverse-engineer it. The growing field notes live in [`docs/`](docs/).
 
 Everything runs on your machine (or your server, or a container). One instance = one Omnivox account.
 
@@ -85,7 +85,22 @@ Connect your MCP client to `http://localhost:3000/mcp?key=YOUR_KEY` via Streamab
 
 ### With any other assistant (REST tool gateway)
 
-No MCP? No problem. Every tool is a plain HTTP endpoint, and the catalog is self-documenting two ways: `GET /tools` returns names, descriptions, and JSON Schema inputs, while `GET /openapi.json` serves a full OpenAPI 3.1 spec — import it into anything that speaks OpenAPI (custom GPT actions, Open WebUI, LangChain toolkits, ...). Feed either to your assistant, POST its tool calls through, done.
+No MCP? No problem. The gateway exposes the same tools as the MCP server, with the same names, descriptions and input schemas, as plain HTTP endpoints. Import the spec into anything that speaks OpenAPI (custom GPT actions, Open WebUI, Dify, Semantic Kernel, LangChain toolkits, ...), let the assistant call the tools, done.
+
+| Endpoint | What it returns |
+|---|---|
+| `GET /openapi.json` | OpenAPI 3.1 spec: one `POST /tools/{name}` operation per tool, with its description, its input as JSON Schema, and its response type |
+| `GET /tools` | The same catalog as a flat JSON list (`?names=a,b` to filter) |
+| `POST /tools/{name}` | Runs the tool. Arguments go in the JSON body (`{}` when there are none) |
+
+What a tool call returns:
+
+- **`200`**: the tool's answer. Most tools return markdown (`text/markdown`) written for the model to read as is. The few tools that declare an output schema (`get-terms`, `get-course-info`, `get-teachers`, `search-people`, ...) return JSON instead; the spec says which is which.
+- **`400`**: invalid arguments, with the failing fields in `issues`.
+- **`409`**: Omnivox refused to answer: a mandatory document or survey to complete, a maintenance window, an unavailable module, or an expired session. `error` holds a message meant to be relayed to the user.
+- **`404`**: unknown or disabled tool. **`500`**: server-side failure.
+
+Every endpoint needs the access key, as `Authorization: Bearer YOUR_KEY` (what the spec declares), an `x-mcp-auth` header, or a `?key=` query parameter.
 
 ```bash
 # List all available tools (with their input schemas)
@@ -116,11 +131,16 @@ curl -X POST http://localhost:3000/Mobl/LeaEtudiant/GetNotesDetailModel \
   -d '{"AnSession":"20261","noCours":"2434K6EM","noGroupe":"1011"}'
 ```
 
-Pair it with the endpoint notes in [`docs/`](docs/README.md) and you have the whole mobile API at your fingertips.
+Pair it with the endpoint notes in [`docs/`](docs/) and you have the whole mobile API at your fingertips.
+
+### Which one should I use?
+
+- **An AI agent or assistant**: MCP if it supports it, otherwise the OpenAPI tool gateway. Both serve the same tools, with output shaped for a model to read.
+- **Your own code** (dashboards, bots, scripts): the `/Mobl/*` proxy. It returns Omnivox's raw JSON, the endpoints and their payloads are documented in [`docs/`](docs/), and it is not tied to how the tools word things for a model.
 
 ### In your own projects
 
-The gateway isn't just for AI — it's a full Omnivox API for anything that speaks HTTP:
+The `/Mobl/*` proxy is a full Omnivox API for anything that speaks HTTP:
 
 - **Grade dashboard** — pull your grades into a web app or spreadsheet
 - **Schedule widget** — your timetable on a home screen or desktop widget
@@ -133,7 +153,7 @@ Python, JavaScript, Swift, Kotlin, Go — whatever you like. Start from our [`do
 
 ## The research corner
 
-Omnivox's mobile API has no public documentation, so this repo doubles as a field guide. [`docs/`](docs/README.md) collects what we've mapped so far:
+Omnivox's mobile API has no public documentation, so this repo doubles as a field guide. [`docs/`](docs/) collects what we've mapped so far:
 
 - **Per-module endpoint docs** — request bodies and response shapes for every `/Mobl/` controller we've charted, from LÉA grades to MIO messaging.
 - **[The service manifest](docs/services.md)** — how `GetOffreService` describes the modules the app is assembled from, what the flags actually mean, and how its change-detection hash is built.
@@ -157,7 +177,7 @@ The [Wiki](https://github.com/Beat-YT/omnivox-mcp/wiki) is the operator's manual
 - [Connecting Assistants](https://github.com/Beat-YT/omnivox-mcp/wiki/Connecting-Assistants) — MCP client configs, and non-MCP assistants via the tool catalog / OpenAPI spec
 - [Troubleshooting](https://github.com/Beat-YT/omnivox-mcp/wiki/Troubleshooting) — common issues and fixes
 
-For the API surface itself, the server is self-documenting: `GET /tools` and `GET /openapi.json` always reflect the running instance, and the Omnivox mobile API notes live in [`docs/`](docs/README.md).
+For the API surface itself, the server is self-documenting: `GET /tools` and `GET /openapi.json` always reflect the running instance, and the Omnivox mobile API notes live in [`docs/`](docs/).
 
 ## Security
 

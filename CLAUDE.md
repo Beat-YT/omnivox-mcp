@@ -72,7 +72,7 @@ Not every agent harness speaks MCP. Several of them (OpenAI-style "actions", Lan
 
 - **`GET /openapi.json`** (`src/express/routes/openapi.ts`) — generates an OpenAPI 3.1 document from the registered MCP tools. Every enabled tool becomes `POST /tools/{tool-name}` with its Zod input schema converted to JSON Schema, its description as the operation description, and `x-readOnly` when the tool declares `readOnlyHint`. Harnesses point at this URL and pick up new tools automatically.
 - **`GET /tools`** — same tool list as JSON, for harnesses that take a flat tool list rather than a spec.
-- **`POST /tools/{tool-name}`** — calls a tool by name. Parameters go in the JSON body; the response is the tool's text output, or its `structuredContent` when a tool sets one.
+- **`POST /tools/{tool-name}`** — calls a tool by name. Parameters go in the JSON body; the response is the tool's `structuredContent` as JSON when it sets one, otherwise its text output as `text/markdown`. The OpenAPI document declares JSON with the tool's `outputSchema` when it has one and `text/markdown` otherwise, so a tool that sets `structuredContent` must declare an `outputSchema`.
 
 Status codes carry meaning for the harness: `400` is invalid input with Zod issues, `409` means Omnivox refused to return data (an `OmnivoxMoblError`: mandatory document or survey block, maintenance window, unavailable module; or an `OmnivoxSessionExpiredError`: the session is logged out) and the body's `error` is the message to relay to the user, `500` is a server-side failure. The `409` is declared in the spec so harnesses can present it as a tool result rather than a crash.
 

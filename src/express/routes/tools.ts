@@ -68,13 +68,12 @@ router.post('/tools/:toolName', ValidateAccessKey, express.json({ type: '*/*' })
             return res.json(result.structuredContent);
         }
 
-        // No structured content, we return plain text
         const text = (result.content || [])
             .filter((c: any) => c.type === 'text')
             .map((c: any) => c.text)
             .join('\n\n');
 
-        res.type('text/plain').send(text);
+        res.type('text/markdown').send(text);
     } catch (err: any) {
         if (err instanceof OmnivoxMoblError) {
             return res.status(409).json({ error: err.message, page: err.payload.NaviguerPage ?? null });

@@ -14,6 +14,7 @@ mcpServer.registerTool('get-course-people',
         title: 'Get Course People',
         description: 'List teachers and students for a specific course (max 75 results). Returns recipient IDs usable with send-mio-message.',
         inputSchema: input,
+        outputSchema: PeopleSearchResponseSchema,
         annotations: {
             readOnlyHint: true,
             destructiveHint: false,

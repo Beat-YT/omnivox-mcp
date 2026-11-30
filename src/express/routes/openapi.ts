@@ -45,17 +45,26 @@ router.get('/openapi.json', (req, res) => {
             };
         }
 
+        const output = normalizeObjectSchema(tool.outputSchema);
+
         operation.responses = {
-            '200': {
-                description: 'Tool result',
-                content: {
-                    'application/json': {
-                        schema: {
-                            type: 'object',
+            '200': output
+                ? {
+                    description: 'Tool result',
+                    content: {
+                        'application/json': {
+                            schema: toJsonSchemaCompat(output, { strictUnions: true, pipeStrategy: 'output' }),
+                        },
+                    },
+                }
+                : {
+                    description: 'Tool result as markdown',
+                    content: {
+                        'text/markdown': {
+                            schema: { type: 'string' },
                         },
                     },
                 },
-            },
             '400': {
                 description: 'Invalid input',
             },

@@ -5,11 +5,20 @@ import { z } from "zod";
 
 const input = z.object({});
 
+const output = z.object({
+    default_term: z.string(),
+    terms: z.array(z.object({
+        id: z.string(),
+        name: z.string(),
+    })),
+});
+
 mcpServer.registerTool('get-terms',
     {
         title: 'Get Terms',
         description: 'Get the list of available academic terms (sessions) and the current default term, with human-readable names.',
         inputSchema: input,
+        outputSchema: output,
         annotations: {
             readOnlyHint: true,
             destructiveHint: false,
