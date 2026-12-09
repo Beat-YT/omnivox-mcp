@@ -20,7 +20,7 @@ import type { DeviceData } from '../DeviceConfig';
 
 /** Language and time zone of the tablet */
 const LOCALE = 'en-CA';
-const TIMEZONE = 'America/Toronto';
+const TIME_ZONE = 'America/Toronto';
 
 /** navigator.languages: the locale followed by its base language, as Chrome expands it */
 const LANGUAGES = [...new Set([LOCALE, LOCALE.split('-')[0]])];
@@ -169,7 +169,7 @@ export async function applyEmulation(page: Page, config: OmnivoxConfig): Promise
     });
     await client.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: MAX_TOUCH_POINTS });
     await client.send('Emulation.setHardwareConcurrencyOverride', { hardwareConcurrency: CPU_CORES });
-    await client.send('Emulation.setTimezoneOverride', { timezoneId: TIMEZONE });
+    await client.send('Emulation.setTimezoneOverride', { timezoneId: TIME_ZONE });
     await client.send('Emulation.setLocaleOverride', { locale: LOCALE });
     await client.send('Network.overrideNetworkState', NETWORK_STATE);
 
