@@ -73,6 +73,8 @@ Set these as environment variables or in a `.env` file at the project root:
 | `BROWSER_LAUNCH_ARGS` | *(none)* | Extra Chrome flags appended to the default launch arguments, space-separated. Useful in Docker where Chrome runs as root and needs `--no-sandbox --disable-setuid-sandbox`. |
 | `BROWSER_SLEEP` | `false` | When `true`, the browser closes after 5 minutes of inactivity and relaunches on the next request. Saves memory at the cost of a cold-start delay. Not recommended for Docker setups |
 | `BROWSER_REFRESH_INTERVAL` | *(disabled)* | Interval in **minutes** between automatic page refreshes to keep the Omnivox session alive. Recommended for long-lived instances (e.g. `10`). Disabled when `BROWSER_SLEEP` is `true`. |
+| `BROWSER_LOCALE` | `en-CA` | Language the emulated tablet reports to Omnivox (`navigator.languages`, `Intl`, `Accept-Language`). `fr-CA` is the other realistic value. |
+| `BROWSER_TIMEZONE` | `America/Toronto` | Time zone the emulated tablet reports to Omnivox pages. |
 | `MCP_SERVER_URL` | *(none)* | Optional. Public base URL that enables download link generation (`get-document-link` / `get-assignment-file-link`). Set to your public domain (e.g. `https://omnivox.example.com`). |
 | `ENABLE_EXTERNAL_SERVICE_LINKS` | `false` | When `true` or `1`, enables `get-service-link` tool which hands pre-authenticated links to web-only Omnivox services (lockers, advisor appointments, progression chart, ...). These link logs into the full web portal, which is why it is off by default. Enable at your own risk. With `MCP_SERVER_URL` set the tool returns a short link; otherwise it returns the raw single-use URL. |
 | `DISABLE_LOGGER` | `3000` | Disables server.log file writing in data folder |

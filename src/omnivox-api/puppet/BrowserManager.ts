@@ -5,6 +5,7 @@ import { OmnivoxConfig } from '../config';
 import { setupPageInterceptors } from './interceptors';
 import { setupPageInjection } from './ovxInjection';
 import { cleanupPreviousChrome } from './cleanup';
+import { EMULATION_LAUNCH_ARGS, applyEmulation, prepareProfile } from './emulation';
 
 const SKYTECH_READY_TIMEOUT_MS = 60000;
 
@@ -65,6 +66,8 @@ export default class BrowserManager {
             console.warn('[Puppet] No browser profile and no session, the session is logged out');
         }
 
+        prepareProfile(this.browserDataDir);
+
         this.browser = await puppeteer.launch({
             headless: true,
             userDataDir: this.browserDataDir,
@@ -92,6 +95,7 @@ export default class BrowserManager {
                 '--renderer-process-limit=1',
                 '--disable-features=IsolateOrigins,site-per-process',
                 '--disable-backgrounding-occluded-windows',
+                ...EMULATION_LAUNCH_ARGS,
                 ...extraLaunchArgs,
             ],
         });
@@ -158,16 +162,10 @@ export default class BrowserManager {
 
     private async setupMainPage(): Promise<void> {
         const browser = this.requireBrowser();
-        const device = this.config.Device.data.device;
 
         this.mainPage = await browser.newPage();
 
-        await this.mainPage.setViewport(device.viewport);
-        await this.mainPage.setUserAgent({
-            userAgent: this.userAgent,
-            platform: device.platform,
-            userAgentMetadata: device.userAgentMetadata,
-        });
+        await applyEmulation(this.mainPage, this.config);
 
         await setupPageInterceptors(this.mainPage);
         await setupPageInjection(this.mainPage, this.config);
