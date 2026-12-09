@@ -18,9 +18,9 @@ import type { DeviceData } from '../DeviceConfig';
  * navigator.deviceMemory and window.chrome.
  */
 
-/** Language of the tablet. en-CA keeps Omnivox in English; fr-CA is the other realistic choice. */
-const LOCALE = process.env.BROWSER_LOCALE || 'en-CA';
-const TIMEZONE = process.env.BROWSER_TIMEZONE || 'America/Toronto';
+/** Language and time zone of the tablet */
+const LOCALE = 'en-CA';
+const TIMEZONE = 'America/Toronto';
 
 /** navigator.languages: the locale followed by its base language, as Chrome expands it */
 const LANGUAGES = [...new Set([LOCALE, LOCALE.split('-')[0]])];
