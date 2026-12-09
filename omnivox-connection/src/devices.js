@@ -11,7 +11,7 @@ const devicesAvailable = [
                 hasTouch: true,
                 isLandscape: true,
             },
-            platform: 'Linux armv8l',
+            platform: 'Linux armv81',
             userAgentMetadata: {
                 platform: 'Android',
                 platformVersion: '14',
@@ -41,7 +41,7 @@ const devicesAvailable = [
                 hasTouch: true,
                 isLandscape: true,
             },
-            platform: 'Linux armv8l',
+            platform: 'Linux armv81',
             userAgentMetadata: {
                 platform: 'Android',
                 platformVersion: '14',
@@ -71,7 +71,7 @@ const devicesAvailable = [
                 hasTouch: true,
                 isLandscape: true,
             },
-            platform: 'Linux armv8l',
+            platform: 'Linux armv81',
             userAgentMetadata: {
                 platform: 'Android',
                 platformVersion: '17',
@@ -101,7 +101,7 @@ const devicesAvailable = [
                 hasTouch: true,
                 isLandscape: true,
             },
-            platform: 'Linux armv8l',
+            platform: 'Linux armv81',
             userAgentMetadata: {
                 platform: 'Android',
                 platformVersion: '16',
@@ -131,7 +131,7 @@ const devicesAvailable = [
                 hasTouch: true,
                 isLandscape: true,
             },
-            platform: 'Linux armv8l',
+            platform: 'Linux armv81',
             userAgentMetadata: {
                 platform: 'Android',
                 platformVersion: '14',
