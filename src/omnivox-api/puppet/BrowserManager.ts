@@ -5,7 +5,7 @@ import { OmnivoxConfig } from '../config';
 import { setupPageInterceptors } from './interceptors';
 import { setupPageInjection } from './ovxInjection';
 import { cleanupPreviousChrome } from './cleanup';
-import { EMULATION_LAUNCH_ARGS, applyEmulation, prepareProfile } from './emulation';
+import { EMULATION_ENV, EMULATION_LAUNCH_ARGS, applyBrowserEmulation, applyEmulation, prepareProfile } from './emulation';
 
 const SKYTECH_READY_TIMEOUT_MS = 60000;
 
@@ -72,6 +72,7 @@ export default class BrowserManager {
             headless: true,
             userDataDir: this.browserDataDir,
             defaultViewport: null,
+            env: { ...process.env, ...EMULATION_ENV },
             handleSIGHUP: false,
             handleSIGINT: false,
             handleSIGTERM: false,
@@ -103,6 +104,9 @@ export default class BrowserManager {
         // Save Chrome PID so the next startup can kill this process if we die without closing it
         const chromePid = this.browser.process()?.pid;
         if (chromePid) fs.writeFileSync(this.pidFile, String(chromePid));
+
+        // Before any page loads, so no service worker starts uncovered
+        await applyBrowserEmulation(this.browser, this.config);
 
         await this.closeRestoredPages();
 

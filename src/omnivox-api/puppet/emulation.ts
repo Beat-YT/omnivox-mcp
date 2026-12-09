@@ -1,4 +1,4 @@
-import type { CDPSession, Page, Protocol, WebWorker } from 'puppeteer';
+import type { Browser, CDPSession, Page, Protocol, WebWorker } from 'puppeteer';
 import * as fs from 'fs';
 import * as path from 'path';
 import type { OmnivoxConfig } from '../config';
@@ -8,21 +8,26 @@ import type { DeviceData } from '../DeviceConfig';
  * Makes headless Chrome read as the WebView of the Android tablet in the device profile.
  *
  * Done the native way wherever Chrome allows it: launch switches, a profile preference and
- * DevTools overrides. The values then come from Chrome itself, in the page, in workers and
- * in request headers alike, and no JS getter is left behind for a page to inspect. Two
- * exceptions, where no switch or override reaches: the desktop-only APIs deleted from the
- * page, which leaves the same shape as a build that never had them, and navigator.platform
- * in dedicated workers (see WORKER_PLATFORM_PATCH).
+ * DevTools overrides. The values then come from Chrome itself, in the page, in every kind of
+ * worker and in request headers alike, and no JS getter is left behind for a page to inspect.
+ * Two exceptions, where no switch or override reaches: the desktop-only APIs deleted from the
+ * page, which leaves the same shape as a build that never had them, and a few properties of
+ * worker navigators (see WORKER_NAVIGATOR_PATCH).
  *
  * Left as is, because Chrome has no switch for them: the WebGL renderer (SwiftShader under
  * --disable-gpu), installed fonts and therefore canvas text, AudioContext.sampleRate,
- * navigator.deviceMemory and window.chrome. Service workers get none of this: Puppeteer
- * detaches from them, so they report Chrome's own user agent, client hints and platform.
+ * navigator.deviceMemory and window.chrome.
  */
 
 /** Language and time zone of the tablet */
 const LOCALE = 'en-CA';
 const TIME_ZONE = 'America/Toronto';
+
+/**
+ * Environment for the Chrome process. TZ sets the time zone of every context natively,
+ * service workers included, which the page's DevTools override does not reach.
+ */
+export const EMULATION_ENV = { TZ: TIME_ZONE };
 
 /** navigator.languages: the locale followed by its base language, as Chrome expands it */
 const LANGUAGES = [...new Set([LOCALE, LOCALE.split('-')[0]])];
@@ -58,33 +63,42 @@ const DESKTOP_WINDOW_KEYS = [
 const DESKTOP_NAVIGATOR_KEYS = ['keyboard', 'windowControlsOverlay'];
 
 /**
- * navigator.platform for a dedicated worker, as a function of the platform string. In a worker
- * Chrome reads it from the renderer's uname(), and no DevTools override reaches it: the user
- * agent override sets it for pages only. So the getter on WorkerNavigator.prototype is swapped
- * for one with the native shape: same descriptor, name "get platform", no prototype, a native
- * toString, and a wrong receiver still throws Illegal invocation with no extra stack frame.
- * A string, not a function, so esbuild cannot add __name() wrappers to it.
+ * Replaces getters of WorkerNavigator.prototype, as a function of { property: value }. Workers
+ * have no DevTools override for some navigator properties: in a worker Chrome builds
+ * navigator.platform into the binary, and a service or shared worker gets navigator.userAgent
+ * when it starts, before any session can override it. Each getter keeps the native shape:
+ * same descriptor, name "get <property>", no prototype, a native toString, and a wrong
+ * receiver still throws Illegal invocation with no extra stack frame. A string, not a
+ * function, so esbuild cannot add __name() wrappers to it.
  */
-const WORKER_PLATFORM_PATCH = `(platform) => {
+const WORKER_NAVIGATOR_PATCH = `(overrides) => {
     const proto = WorkerNavigator.prototype;
-    const native = Object.getOwnPropertyDescriptor(proto, 'platform');
-    const getter = Object.getOwnPropertyDescriptor({
-        get platform() {
-            try {
-                native.get.call(this);
-            } catch (error) {
-                Error.captureStackTrace(error, getter);
-                throw error;
-            }
-            return platform;
-        },
-    }, 'platform').get;
-    Object.defineProperty(proto, 'platform', { ...native, get: getter });
+    const sources = new Map();
+
+    for (const [key, value] of Object.entries(overrides)) {
+        const native = Object.getOwnPropertyDescriptor(proto, key);
+        if (!native) continue;
+
+        const getter = Object.getOwnPropertyDescriptor({
+            get [key]() {
+                try {
+                    native.get.call(this);
+                } catch (error) {
+                    Error.captureStackTrace(error, getter);
+                    throw error;
+                }
+                return value;
+            },
+        }, key).get;
+
+        sources.set(getter, 'function get ' + key + '() { [native code] }');
+        Object.defineProperty(proto, key, { ...native, get: getter });
+    }
 
     const nativeToString = Function.prototype.toString;
     const toString = {
         toString() {
-            if (this === getter) return 'function get platform() { [native code] }';
+            if (sources.has(this)) return sources.get(this);
             if (this === toString) return 'function toString() { [native code] }';
             try {
                 return nativeToString.call(this);
@@ -96,6 +110,31 @@ const WORKER_PLATFORM_PATCH = `(platform) => {
     }.toString;
     Object.defineProperty(Function.prototype, 'toString', { ...Object.getOwnPropertyDescriptor(Function.prototype, 'toString'), value: toString });
 }`;
+
+/**
+ * Runs WORKER_NAVIGATOR_PATCH in a worker that is waiting for the debugger, before its first
+ * line. Call before the worker is resumed. A plain Runtime.evaluate is not enough: on a
+ * service worker started from an existing registration it succeeds, but in a context the
+ * script does not run in. Pausing on the first statement and evaluating there works for every
+ * kind of worker, and the debugger is turned off again right after.
+ */
+function patchWorkerNavigator(client: CDPSession, overrides: Record<string, string>): void {
+    const expression = `(${WORKER_NAVIGATOR_PATCH})(${JSON.stringify(overrides)})`;
+    // A short-lived worker can be gone before any of this arrives
+    const ignore = () => { };
+
+    client.once('Debugger.paused', () => {
+        client.send('Runtime.evaluate', { expression })
+            .then(({ exceptionDetails }) => {
+                if (exceptionDetails) console.warn('[Emulation] Worker navigator patch failed:', exceptionDetails.exception?.description ?? exceptionDetails.text);
+            })
+            .catch(ignore);
+        client.send('Debugger.resume').catch(ignore);
+        client.send('Debugger.disable').catch(ignore);
+    });
+    client.send('Debugger.enable').catch(ignore);
+    client.send('Debugger.pause').catch(ignore);
+}
 
 /**
  * Chrome keeps only the last copy of a switch, so a --disable-blink-features or
@@ -232,16 +271,61 @@ export async function applyEmulation(page: Page, config: OmnivoxConfig): Promise
  * synchronously here run before the worker's first line. Do not await anything before them.
  */
 function emulateWorker(worker: WebWorker, device: Device): void {
-    const client = worker.client;
-    const expression = `(${WORKER_PLATFORM_PATCH})(${JSON.stringify(device.platform)})`;
+    // A short-lived worker can be gone before this arrives
+    worker.client.send('Emulation.setHardwareConcurrencyOverride', { hardwareConcurrency: CPU_CORES }).catch(() => { });
+    patchWorkerNavigator(worker.client, { platform: device.platform });
+}
 
-    // A short-lived worker can be gone before these arrive
-    client.send('Emulation.setHardwareConcurrencyOverride', { hardwareConcurrency: CPU_CORES }).catch(() => { });
-    client.send('Runtime.evaluate', { expression })
-        .then(({ exceptionDetails }) => {
-            if (exceptionDetails) console.warn('[Emulation] Worker platform patch failed:', exceptionDetails.exception?.description ?? exceptionDetails.text);
-        })
-        .catch(() => { });
+/** Sessions on the service and shared workers of each browser, updated when the user agent rotates */
+const workerSessions = new WeakMap<Browser, Map<string, CDPSession>>();
+
+/**
+ * Service and shared workers belong to the browser, not to a page, and Puppeteer detaches
+ * from service workers, so none of the page's overrides reach them. A browser-level session
+ * attaches to each one paused, applies the user agent with client hints, the CPU cores and
+ * the navigator patch, then lets it run. The session stays attached so the user agent can
+ * follow rotations, which also keeps an attached service worker from being stopped.
+ * Call once per browser, before the first navigation. The time zone comes from EMULATION_ENV
+ * and the locale from the page's override, which is process-wide.
+ */
+export async function applyBrowserEmulation(browser: Browser, config: OmnivoxConfig): Promise<void> {
+    const chromeVersion = await chromeVersionOf(browser);
+    const root = await browser.target().createCDPSession();
+    const sessions = new Map<string, CDPSession>();
+    workerSessions.set(browser, sessions);
+
+    root.on('Target.attachedToTarget', ({ sessionId }: Protocol.Target.AttachedToTargetEvent) => {
+        const session = root.connection()?.session(sessionId);
+        if (!session) return;
+        sessions.set(sessionId, session);
+
+        // Sent synchronously and in order before the resume, so all of it applies before the
+        // worker's first line. Puppeteer resumes the service workers it detaches from: nothing
+        // here may wait.
+        const override = userAgentOverride(config, chromeVersion);
+        session.send('Network.setUserAgentOverride', override).catch(() => { });
+        session.send('Emulation.setHardwareConcurrencyOverride', { hardwareConcurrency: CPU_CORES }).catch(() => { });
+        patchWorkerNavigator(session, {
+            platform: override.platform!,
+            userAgent: override.userAgent,
+            appVersion: appVersionOf(override.userAgent),
+        });
+        session.send('Runtime.runIfWaitingForDebugger').catch(() => { });
+    });
+    root.on('Target.detachedFromTarget', ({ sessionId }: Protocol.Target.DetachedFromTargetEvent) => {
+        sessions.delete(sessionId);
+    });
+
+    await root.send('Target.setAutoAttach', {
+        autoAttach: true,
+        waitForDebuggerOnStart: true,
+        flatten: true,
+        filter: [
+            { type: 'service_worker', exclude: false },
+            { type: 'shared_worker', exclude: false },
+            { exclude: true },
+        ],
+    });
 }
 
 /**
@@ -250,16 +334,35 @@ function emulateWorker(worker: WebWorker, device: Device): void {
  * both, and the page goes back to reporting Linux x86_64 with empty client hints.
  */
 export async function applyUserAgent(page: Page, config: OmnivoxConfig): Promise<void> {
+    const override = userAgentOverride(config, await chromeVersionOf(page.browser()));
+    await page.setUserAgent(override);
+
+    // Requests from service and shared workers follow. Their navigator.userAgent keeps the value
+    // they started with, as in any Chrome.
+    for (const session of workerSessions.get(page.browser())?.values() ?? []) {
+        session.send('Network.setUserAgentOverride', override).catch(() => { });
+    }
+}
+
+/** "HeadlessChrome/131.0.6778.85" gives "131.0.6778.85" */
+async function chromeVersionOf(browser: Browser): Promise<string> {
+    return (await browser.version()).split('/').pop()!;
+}
+
+/** The current OVX user agent with the device's platform and client hints */
+function userAgentOverride(config: OmnivoxConfig, chromeVersion: string): Protocol.Emulation.SetUserAgentOverrideRequest {
     const device = config.Device.data.device;
 
-    // "HeadlessChrome/131.0.6778.85"
-    const chromeVersion = (await page.browser().version()).split('/').pop()!;
-
-    await page.setUserAgent({
+    return {
         userAgent: config.userAgent,
         platform: device.platform,
         userAgentMetadata: userAgentMetadata(device, chromeVersion),
-    });
+    };
+}
+
+/** navigator.appVersion as Chrome derives it: everything after the first slash of the user agent */
+function appVersionOf(userAgent: string): string {
+    return userAgent.slice(userAgent.indexOf('/') + 1);
 }
 
 /**
