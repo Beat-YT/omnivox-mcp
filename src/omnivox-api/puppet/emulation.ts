@@ -1,4 +1,4 @@
-import type { CDPSession, Page, Protocol } from 'puppeteer';
+import type { CDPSession, Page, Protocol, WebWorker } from 'puppeteer';
 import * as fs from 'fs';
 import * as path from 'path';
 import type { OmnivoxConfig } from '../config';
@@ -9,13 +9,15 @@ import type { DeviceData } from '../DeviceConfig';
  *
  * Done the native way wherever Chrome allows it: launch switches, a profile preference and
  * DevTools overrides. The values then come from Chrome itself, in the page, in workers and
- * in request headers alike, and no JS getter is left behind for a page to inspect. The one
- * exception is removeDesktopOnlyApis(), for three APIs no switch reaches; deleting a property
- * leaves the same shape as a build that never had it.
+ * in request headers alike, and no JS getter is left behind for a page to inspect. Two
+ * exceptions, where no switch or override reaches: the desktop-only APIs deleted from the
+ * page, which leaves the same shape as a build that never had them, and navigator.platform
+ * in dedicated workers (see WORKER_PLATFORM_PATCH).
  *
  * Left as is, because Chrome has no switch for them: the WebGL renderer (SwiftShader under
  * --disable-gpu), installed fonts and therefore canvas text, AudioContext.sampleRate,
- * navigator.deviceMemory and window.chrome.
+ * navigator.deviceMemory and window.chrome. Service workers get none of this: Puppeteer
+ * detaches from them, so they report Chrome's own user agent, client hints and platform.
  */
 
 /** Language and time zone of the tablet */
@@ -54,6 +56,46 @@ const DESKTOP_WINDOW_KEYS = [
     'launchQueue', 'LaunchQueue', 'LaunchParams',
 ];
 const DESKTOP_NAVIGATOR_KEYS = ['keyboard', 'windowControlsOverlay'];
+
+/**
+ * navigator.platform for a dedicated worker, as a function of the platform string. In a worker
+ * Chrome reads it from the renderer's uname(), and no DevTools override reaches it: the user
+ * agent override sets it for pages only. So the getter on WorkerNavigator.prototype is swapped
+ * for one with the native shape: same descriptor, name "get platform", no prototype, a native
+ * toString, and a wrong receiver still throws Illegal invocation with no extra stack frame.
+ * A string, not a function, so esbuild cannot add __name() wrappers to it.
+ */
+const WORKER_PLATFORM_PATCH = `(platform) => {
+    const proto = WorkerNavigator.prototype;
+    const native = Object.getOwnPropertyDescriptor(proto, 'platform');
+    const getter = Object.getOwnPropertyDescriptor({
+        get platform() {
+            try {
+                native.get.call(this);
+            } catch (error) {
+                Error.captureStackTrace(error, getter);
+                throw error;
+            }
+            return platform;
+        },
+    }, 'platform').get;
+    Object.defineProperty(proto, 'platform', { ...native, get: getter });
+
+    const nativeToString = Function.prototype.toString;
+    const toString = {
+        toString() {
+            if (this === getter) return 'function get platform() { [native code] }';
+            if (this === toString) return 'function toString() { [native code] }';
+            try {
+                return nativeToString.call(this);
+            } catch (error) {
+                Error.captureStackTrace(error, toString);
+                throw error;
+            }
+        },
+    }.toString;
+    Object.defineProperty(Function.prototype, 'toString', { ...Object.getOwnPropertyDescriptor(Function.prototype, 'toString'), value: toString });
+}`;
 
 /**
  * Chrome keeps only the last copy of a switch, so a --disable-blink-features or
@@ -179,6 +221,27 @@ export async function applyEmulation(page: Page, config: OmnivoxConfig): Promise
         for (const key of windowKeys) delete (window as any)[key];
         for (const key of navigatorKeys) delete (Navigator.prototype as any)[key];
     }, DESKTOP_WINDOW_KEYS, DESKTOP_NAVIGATOR_KEYS);
+
+    page.on('workercreated', (worker: WebWorker) => emulateWorker(worker, device));
+}
+
+/**
+ * Dedicated workers, nested ones included, are targets of their own: Puppeteer already gives
+ * them the user agent and client hints, but the page's CPU core and platform overrides do not
+ * reach them. Puppeteer emits workercreated before it resumes the worker, so commands sent
+ * synchronously here run before the worker's first line. Do not await anything before them.
+ */
+function emulateWorker(worker: WebWorker, device: Device): void {
+    const client = worker.client;
+    const expression = `(${WORKER_PLATFORM_PATCH})(${JSON.stringify(device.platform)})`;
+
+    // A short-lived worker can be gone before these arrive
+    client.send('Emulation.setHardwareConcurrencyOverride', { hardwareConcurrency: CPU_CORES }).catch(() => { });
+    client.send('Runtime.evaluate', { expression })
+        .then(({ exceptionDetails }) => {
+            if (exceptionDetails) console.warn('[Emulation] Worker platform patch failed:', exceptionDetails.exception?.description ?? exceptionDetails.text);
+        })
+        .catch(() => { });
 }
 
 /**
