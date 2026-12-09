@@ -5,6 +5,7 @@ import { OmnivoxConfig } from '../config';
 import { setupPageInterceptors } from './interceptors';
 import { setupPageInjection } from './ovxInjection';
 import { cleanupPreviousChrome } from './cleanup';
+import { EMULATION_ENV, EMULATION_LAUNCH_ARGS, applyBrowserEmulation, applyEmulation, prepareProfile } from './emulation';
 
 const SKYTECH_READY_TIMEOUT_MS = 60000;
 
@@ -65,10 +66,13 @@ export default class BrowserManager {
             console.warn('[Puppet] No browser profile and no session, the session is logged out');
         }
 
+        prepareProfile(this.browserDataDir);
+
         this.browser = await puppeteer.launch({
             headless: true,
             userDataDir: this.browserDataDir,
             defaultViewport: null,
+            env: { ...process.env, ...EMULATION_ENV },
             handleSIGHUP: false,
             handleSIGINT: false,
             handleSIGTERM: false,
@@ -92,6 +96,7 @@ export default class BrowserManager {
                 '--renderer-process-limit=1',
                 '--disable-features=IsolateOrigins,site-per-process',
                 '--disable-backgrounding-occluded-windows',
+                ...EMULATION_LAUNCH_ARGS,
                 ...extraLaunchArgs,
             ],
         });
@@ -99,6 +104,9 @@ export default class BrowserManager {
         // Save Chrome PID so the next startup can kill this process if we die without closing it
         const chromePid = this.browser.process()?.pid;
         if (chromePid) fs.writeFileSync(this.pidFile, String(chromePid));
+
+        // Before any page loads, so no service worker starts uncovered
+        await applyBrowserEmulation(this.browser, this.config);
 
         await this.closeRestoredPages();
 
@@ -158,16 +166,10 @@ export default class BrowserManager {
 
     private async setupMainPage(): Promise<void> {
         const browser = this.requireBrowser();
-        const device = this.config.Device.data.device;
 
         this.mainPage = await browser.newPage();
 
-        await this.mainPage.setViewport(device.viewport);
-        await this.mainPage.setUserAgent({
-            userAgent: this.userAgent,
-            platform: device.platform,
-            userAgentMetadata: device.userAgentMetadata,
-        });
+        await applyEmulation(this.mainPage, this.config);
 
         await setupPageInterceptors(this.mainPage);
         await setupPageInjection(this.mainPage, this.config);

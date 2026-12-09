@@ -2,6 +2,7 @@ import { Agent, interceptors, request } from 'undici';
 import type { IncomingHttpHeaders } from 'http';
 import { Cookie } from 'puppeteer';
 import { DownloadResult } from './types';
+import { ACCEPT_LANGUAGE } from './emulation';
 
 export interface DownloadSession {
     /** The browser's cookie jar, matched against each request URL */
@@ -33,7 +34,7 @@ export async function fetchDownload(url: string, session: DownloadSession): Prom
             method: 'GET',
             dispatcher,
             headers: [
-                'Accept-Language', 'en-US,en;q=0.9',
+                'Accept-Language', ACCEPT_LANGUAGE,
                 'Upgrade-Insecure-Requests', '1',
                 'User-Agent', session.userAgent,
                 'Accept', 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',

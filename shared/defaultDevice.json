@@ -10,7 +10,7 @@
             "hasTouch": true,
             "isLandscape": true
         },
-        "platform": "Linux armv8l",
+        "platform": "Linux armv81",
         "userAgentMetadata": {
             "platform": "Android",
             "platformVersion": "14",

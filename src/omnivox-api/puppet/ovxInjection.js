@@ -2,6 +2,7 @@ import { Page } from "puppeteer";
 import crypto from "crypto";
 import { OmnivoxConfig } from "../config";
 import { isLogMode } from "../../common/transportMode";
+import { applyUserAgent } from "./emulation";
 import staticCommands from "../../../shared/staticCommands.json" with { type: "json" };
 
 /*
@@ -49,11 +50,10 @@ export async function setupPageInjection(page, config) {
         });
     });
 
-    await page.evaluateOnNewDocument((t, platform) => {
+    // navigator.webdriver and navigator.platform are set natively, see emulation.ts
+    await page.evaluateOnNewDocument((t) => {
         const bridge = window[t];
 
-        Object.defineProperty(navigator, 'webdriver', { get: () => false });
-        Object.defineProperty(navigator, 'platform', { get: () => platform });
         Object.defineProperty(window, t, { value: bridge, enumerable: false, writable: false, configurable: false });
         Object.defineProperty(window, `puppeteer_${t}`, { value: window[`puppeteer_${t}`], enumerable: false, writable: false, configurable: false });
 
@@ -87,7 +87,7 @@ export async function setupPageInjection(page, config) {
 
         // define the bridge
         window.OvxNatif = { ExecuteCommand: ExecuteCommand };
-    }, token, config.Device.data.device.platform);
+    }, token);
 
     /**
     *
@@ -121,9 +121,9 @@ export async function setupPageInjection(page, config) {
             case 'Storage.SetCodeUserAgent': {
                 if (isLogMode()) console.warn("[OVX COMMAND]", `Set codeUserAgent to: ${args.Code}`);
                 config.update({ Code: args.Code || "" });
-                const ua = config.userAgent;
-                page.setUserAgent(ua);
-                callback({ UserAgentRequete: ua });
+                // Not page.setUserAgent(): a bare string clears the client hints and navigator.platform
+                await applyUserAgent(page, config);
+                callback({ UserAgentRequete: config.userAgent });
                 break;
             }
 
