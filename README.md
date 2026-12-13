@@ -20,11 +20,11 @@ Everything runs on your machine (or your server, or a container). One instance =
 - **An AI agent or assistant**: MCP if it supports it, otherwise the OpenAPI tool gateway. Both serve the same tools, with output shaped for a model to read.
 - **Your own code** (dashboards, bots, scripts): the `/Mobl/` proxy. It returns Omnivox's raw JSON, the endpoints and their payloads are documented in [`docs/`](docs/), and it is not tied to prose.
 
-Tool output is mostly markdown written for a model, and it gets reworded whenever that helps the model. Don't parse it in your own code: that's what the proxy is for.
+Tool output is mostly markdown written for a model, and it gets reworded whenever that helps the model. Because it's prose, we advise against using it raw in your own code.
 
 ## Quick start
 
-You need Node.js (or Docker) to run the server, and a desktop with a screen once, for the login window.
+To run the server, you need Node.js or Docker. The first login also needs a computer with a screen, for the login window.
 
 **1. Clone and install**
 
@@ -58,7 +58,7 @@ cp docker-compose.example.yml docker-compose.yml
 docker compose up -d
 ```
 
-Logging in again when the session expires, environment variables, reverse proxy and VPS setup: see [Setup](https://github.com/Beat-YT/omnivox-mcp/wiki/Setup) in the wiki.
+For logging in again when the session expires, environment variables, reverse proxy and VPS setup, see [Setup](https://github.com/Beat-YT/omnivox-mcp/wiki/Setup) in the wiki.
 
 ## Documentation
 
@@ -78,7 +78,7 @@ For the API surface itself, the server is self-documenting: `GET /tools` and `GE
 
 Connect your MCP client to `http://localhost:3000/mcp?key=YOUR_KEY` via Streamable HTTP transport. That's it — the assistant gets every tool and you can ask about grades, schedules, assignments, or messages in natural language.
 
-Give it [`SKILL.md`](SKILL.md) as well, as a skill or custom instructions: it explains the IDs, the delta annotations, and the workflows that combine tools well.
+Also give it [`SKILL.md`](SKILL.md) as a skill or as custom instructions. It explains the IDs, the delta annotations, and the workflows that combine tools well.
 
 ### With any other assistant (REST tool gateway)
 
@@ -86,7 +86,7 @@ No MCP? No problem. The gateway exposes the same tools as plain HTTP endpoints. 
 
 ### Web-only services (opt-in)
 
-Some parts of Omnivox are web pages with no API behind them: the transcript, the progression chart, lockers, advisor appointments, and more. To let an assistant open them, set `ENABLE_EXTERNAL_SERVICE_LINKS=true`. The `get-service-link` tool then hands out pre-authenticated links to those pages. It's off by default because each link logs into your full Omnivox account. See [Tools](https://github.com/Beat-YT/omnivox-mcp/wiki/Tools#web-only-services) in the wiki.
+Some parts of Omnivox are web pages with no API behind them: the transcript, the progression chart, lockers, advisor appointments, and more. To let an assistant open them, set `ENABLE_EXTERNAL_SERVICE_LINKS=true`. The `get-service-link` tool then returns pre-authenticated links to those pages. It's off by default because each link logs into your full Omnivox account. See [Tools](https://github.com/Beat-YT/omnivox-mcp/wiki/Tools#web-only-services) in the wiki.
 
 ### Straight to Omnivox (the proxy)
 
@@ -98,7 +98,7 @@ curl -X POST http://localhost:3000/Mobl/LeaEtudiant/GetNotesDetailModel \
   -d '{"AnSession":"20261","noCours":"2434K6EM","noGroupe":"1011"}'
 ```
 
-Send the access key as a header here, not as `?key=`: the proxy forwards the whole URL to Omnivox.
+On the proxy, send the access key in a header. The proxy forwards the whole URL to Omnivox, so a `?key=` parameter would reach Omnivox too.
 
 Pair it with the endpoint notes in [`docs/`](docs/) and you have the whole mobile API at your fingertips. Status codes and the Omnivox response envelope are in [Omnivox API](https://github.com/Beat-YT/omnivox-mcp/wiki/Omnivox-API).
 
