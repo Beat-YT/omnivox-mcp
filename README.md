@@ -2,20 +2,29 @@
 
 # Omnivox MCP
 
-A self-hosted toolbox that logs into Omnivox once and lets anything talk to it — Claude over MCP, any assistant that can call plain HTTP tools, or your own scripts.
+A self-hosted toolbox that logs into Omnivox once and lets anything talk to it: Claude over MCP, any assistant that can call plain HTTP tools, or your own scripts.
 
-Under the hood it runs a persistent Puppeteer browser logged into your Omnivox session, executing requests through the mobile app's own JavaScript (without any scraping) — so challenge-response auth, cookies, and encoding are all handled natively.
+Under the hood, it runs a persistent Puppeteer browser logged into your Omnivox session and executes requests through the mobile app's own JavaScript, without any scraping. Challenge-response auth, cookies, and encoding are all handled natively.
 
 ### Core Features
 
 - **An MCP server**: 35+ tools covering all of LEA, MIO messaging, schedule, calendar, documents, assignments, and college news.
 - **An OpenAPI tools gateway**: every MCP tool doubled as a plain HTTP endpoint, with a live catalog and a full OpenAPI 3.1 spec at `GET /openapi.json`. Virtually any assistant or agent framework that supports JSON-described tools can use it.
-- **A raw Omnivox proxy**: `/Mobl/*` passes any request straight through the authenticated session, for direct access to JSON data from the Mobile API directly.
+- **A raw Omnivox proxy**: `/Mobl/` passes any request straight through the authenticated session, for direct access to JSON data from the Mobile API directly.
 - **A research effort**: the mobile API this all sits on is undocumented, so we document it ourselves as we reverse-engineer it. The growing field notes live in [`docs/`](docs/).
 
 Everything runs on your machine (or your server, or a container). One instance = one Omnivox account.
 
+### Which one should I use?
+
+- **An AI agent or assistant**: MCP if it supports it, otherwise the OpenAPI tool gateway. Both serve the same tools, with output shaped for a model to read.
+- **Your own code** (dashboards, bots, scripts): the `/Mobl/` proxy. It returns Omnivox's raw JSON, the endpoints and their payloads are documented in [`docs/`](docs/), and it is not tied to prose.
+
+Tool output is mostly markdown written for a model, and it gets reworded whenever that helps the model. Because it's prose, we advise against using it raw in your own code.
+
 ## Quick start
+
+To run the server, you need Node.js or Docker. The first login also needs a computer with a screen, for the login window.
 
 **1. Clone and install**
 
@@ -37,11 +46,7 @@ Log in through its window, save `session.json`, and place it in a folder named `
 npm start              # Express server on port 3000
 ```
 
-`session.json` is the only file you handle. When the server finds it at startup, it sets up its config and browser session from it, then deletes it. From then on the session lives in the data folder's browser profile.
-
-The server starts with MCP-over-HTTP at `/mcp?key=...`, the REST tool gateway, and the proxy. An access key is auto-generated at `data/accessKey.txt` — that's your password to the whole thing, treat it accordingly.
-
-*(There's also a stdio mode, `npm run start:stdio`, where an MCP client launches the server as a subprocess — deprecated and not recommended.)*
+On first start, the server imports `session.json` and generates an access key in `data/accessKey.txt`. That key is your password to the whole thing, so treat it accordingly.
 
 ### Docker
 
@@ -53,77 +58,39 @@ cp docker-compose.example.yml docker-compose.yml
 docker compose up -d
 ```
 
-The included [`docker-compose.example.yml`](docker-compose.example.yml) mounts your data folder into the container at `/data/omnivox`, exposes port 3000, sets a session-keeping refresh interval, and wires up a healthcheck. Your customized `docker-compose.yml` is gitignored.
+For logging in again when the session expires, environment variables, reverse proxy and VPS setup, see [Setup](https://github.com/Beat-YT/omnivox-mcp/wiki/Setup) in the wiki.
 
-### Re-authentication
+## Documentation
 
-If your session expires or you want a different account, log in again with the connection app, place the new `session.json` in your data folder and restart the server. That is all: a `session.json` in the data folder means "use this session instead", so the server erases its previous config and browser profile, sets itself up from the file, then deletes it. Your access key is kept.
+The [Wiki](https://github.com/Beat-YT/omnivox-mcp/wiki) is the operator's manual:
 
-`npm run reset` clears `browser/`, `config.json`, and `accessKey.txt` from the data folder so the server starts from nothing. You don't need it before installing a new `session.json`.
+- [Setup](https://github.com/Beat-YT/omnivox-mcp/wiki/Setup) — prerequisites, installation, first login, re-authentication, Docker, VPS deployment, environment variables, security precautions
+- [Connecting Assistants](https://github.com/Beat-YT/omnivox-mcp/wiki/Connecting-Assistants) — MCP client configs, and non-MCP assistants via the tool catalog / OpenAPI spec
+- [Tools](https://github.com/Beat-YT/omnivox-mcp/wiki/Tools) — every tool an assistant gets, with parameters and behavior notes
+- [Omnivox API](https://github.com/Beat-YT/omnivox-mcp/wiki/Omnivox-API) — the `/Mobl/` proxy and the mobile API docs, for your own code
+- [Troubleshooting](https://github.com/Beat-YT/omnivox-mcp/wiki/Troubleshooting) — common issues and fixes
 
-### Configuration
-
-Set these as environment variables or in a `.env` file at the project root:
-
-| Variable | Default | Description |
-|---|---|---|
-| `PORT` | `3000` | Server port |
-| `OMNIVOX_DATA_DIR` | `data/` at the project root | Data directory: where you place `session.json`, and where the server keeps its config, browser profile, and access key |
-| `OMNIVOX_SESSION` | *(none)* | Contents of `session.json` (JSON or base64), for hosts where a volume isn't an option. Last resort: only used when there is no `session.json` and the `browser/` folder doesn't exist. |
-| `BROWSER_LAUNCH_ARGS` | *(none)* | Extra Chrome flags appended to the default launch arguments, space-separated. Useful in Docker where Chrome runs as root and needs `--no-sandbox --disable-setuid-sandbox`. |
-| `BROWSER_SLEEP` | `false` | When `true`, the browser closes after 5 minutes of inactivity and relaunches on the next request. Saves memory at the cost of a cold-start delay. Not recommended for Docker setups |
-| `BROWSER_REFRESH_INTERVAL` | *(disabled)* | Interval in **minutes** between automatic page refreshes to keep the Omnivox session alive. Recommended for long-lived instances (e.g. `10`). Disabled when `BROWSER_SLEEP` is `true`. |
-| `MCP_SERVER_URL` | *(none)* | Optional. Public base URL that enables download link generation (`get-document-link` / `get-assignment-file-link`). Set to your public domain (e.g. `https://omnivox.example.com`). |
-| `ENABLE_EXTERNAL_SERVICE_LINKS` | `false` | When `true` or `1`, enables `get-service-link` tool which hands pre-authenticated links to web-only Omnivox services (lockers, advisor appointments, progression chart, ...). These link logs into the full web portal, which is why it is off by default. Enable at your own risk. With `MCP_SERVER_URL` set the tool returns a short link; otherwise it returns the raw single-use URL. |
-| `DISABLE_LOGGER` | `3000` | Disables server.log file writing in data folder |
+For the API surface itself, the server is self-documenting: `GET /tools` and `GET /openapi.json` always reflect the running instance, and the Omnivox mobile API notes live in [`docs/`](docs/).
 
 ## Using it
 
 ### With an MCP assistant
 
-Connect your MCP client to `http://localhost:3000/mcp?key=YOUR_KEY` via Streamable HTTP transport. That's it — the assistant gets all 34 tools and you can ask about grades, schedules, assignments, or messages in natural language.
+Connect your MCP client to `http://localhost:3000/mcp?key=YOUR_KEY` via Streamable HTTP transport. That's it — the assistant gets every tool and you can ask about grades, schedules, assignments, or messages in natural language.
+
+Also give it [`SKILL.md`](SKILL.md) as a skill or as custom instructions. It explains the IDs, the delta annotations, and the workflows that combine tools well.
 
 ### With any other assistant (REST tool gateway)
 
-No MCP? No problem. The gateway exposes the same tools as the MCP server, with the same names, descriptions and input schemas, as plain HTTP endpoints. Import the spec into anything that speaks OpenAPI (custom GPT actions, Open WebUI, Dify, Semantic Kernel, LangChain toolkits, ...), let the assistant call the tools, done.
+No MCP? No problem. The gateway exposes the same tools as plain HTTP endpoints. Import `GET /openapi.json` into anything that speaks OpenAPI (custom GPT actions, Open WebUI, Dify, Semantic Kernel, LangChain toolkits, ...), let the assistant call the tools, done. Endpoints, status codes and auth are in [Connecting Assistants](https://github.com/Beat-YT/omnivox-mcp/wiki/Connecting-Assistants#non-mcp-assistants-openapi--json-tool-definitions).
 
-| Endpoint | What it returns |
-|---|---|
-| `GET /openapi.json` | OpenAPI 3.1 spec: one `POST /tools/{name}` operation per tool, with its description, its input as JSON Schema, and its response type |
-| `GET /tools` | The same catalog as a flat JSON list (`?names=a,b` to filter) |
-| `POST /tools/{name}` | Runs the tool. Arguments go in the JSON body (`{}` when there are none) |
+### Web-only services (opt-in)
 
-What a tool call returns:
-
-- **`200`**: the tool's answer. Most tools return markdown (`text/markdown`) written for the model to read as is. The few tools that declare an output schema (`get-terms`, `get-course-info`, `get-teachers`, `search-people`, ...) return JSON instead; the spec says which is which.
-- **`400`**: invalid arguments, with the failing fields in `issues`.
-- **`409`**: Omnivox refused to answer: a mandatory document or survey to complete, a maintenance window, an unavailable module, or an expired session. `error` holds a message meant to be relayed to the user.
-- **`404`**: unknown or disabled tool. **`500`**: server-side failure.
-
-Every endpoint needs the access key, as `Authorization: Bearer YOUR_KEY` (what the spec declares), an `x-mcp-auth` header, or a `?key=` query parameter.
-
-```bash
-# List all available tools (with their input schemas)
-curl http://localhost:3000/tools -H "x-mcp-auth: YOUR_KEY"
-
-# Get your courses
-curl -X POST http://localhost:3000/tools/get-courses-summary \
-  -H "x-mcp-auth: YOUR_KEY" -d '{}'
-
-# Check your grades
-curl -X POST http://localhost:3000/tools/get-grades-summary \
-  -H "x-mcp-auth: YOUR_KEY" -d '{}'
-
-# Read your inbox
-curl -X POST http://localhost:3000/tools/get-mio-messages \
-  -H "x-mcp-auth: YOUR_KEY" -d '{}'
-```
-
-The tools endpoint accepts JSON bodies regardless of `Content-Type` — no need to set it explicitly.
+Some parts of Omnivox are web pages with no API behind them: the transcript, the progression chart, lockers, advisor appointments, and more. To let an assistant open them, set `ENABLE_EXTERNAL_SERVICE_LINKS=true`. The `get-service-link` tool then returns pre-authenticated links to those pages. It's off by default because each link logs into your full Omnivox account. See [Tools](https://github.com/Beat-YT/omnivox-mcp/wiki/Tools#web-only-services) in the wiki.
 
 ### Straight to Omnivox (the proxy)
 
-For anything the tools don't cover, `/Mobl/*` forwards requests directly to Omnivox's mobile API through the authenticated browser — any method, any content type, session cookies included:
+For anything the tools don't cover, `/Mobl/` forwards requests directly to Omnivox's mobile API through the authenticated browser — any method, any content type, session cookies included:
 
 ```bash
 curl -X POST http://localhost:3000/Mobl/LeaEtudiant/GetNotesDetailModel \
@@ -131,16 +98,13 @@ curl -X POST http://localhost:3000/Mobl/LeaEtudiant/GetNotesDetailModel \
   -d '{"AnSession":"20261","noCours":"2434K6EM","noGroupe":"1011"}'
 ```
 
-Pair it with the endpoint notes in [`docs/`](docs/) and you have the whole mobile API at your fingertips.
+On the proxy, send the access key in a header. The proxy forwards the whole URL to Omnivox, so a `?key=` parameter would reach Omnivox too.
 
-### Which one should I use?
-
-- **An AI agent or assistant**: MCP if it supports it, otherwise the OpenAPI tool gateway. Both serve the same tools, with output shaped for a model to read.
-- **Your own code** (dashboards, bots, scripts): the `/Mobl/*` proxy. It returns Omnivox's raw JSON, the endpoints and their payloads are documented in [`docs/`](docs/), and it is not tied to how the tools word things for a model.
+Pair it with the endpoint notes in [`docs/`](docs/) and you have the whole mobile API at your fingertips. Status codes and the Omnivox response envelope are in [Omnivox API](https://github.com/Beat-YT/omnivox-mcp/wiki/Omnivox-API).
 
 ### In your own projects
 
-The `/Mobl/*` proxy is a full Omnivox API for anything that speaks HTTP:
+The `/Mobl/` proxy is a full Omnivox API for anything that speaks HTTP:
 
 - **Grade dashboard** — pull your grades into a web app or spreadsheet
 - **Schedule widget** — your timetable on a home screen or desktop widget
@@ -169,16 +133,6 @@ The usual worry, on reading that this fakes the native app's JavaScript bridge: 
 
 What can drift is the ordinary stuff: a `/Mobl/` response shape (fixed in a transformer, like any API client) and a session that eventually expires (log in again). The bridge is the *least* likely thing here to need attention. The mechanics, with the exact gates, are in [the native bridge notes](docs/native-bridge.md#backward-compatibility).
 
-## Documentation
-
-The [Wiki](https://github.com/Beat-YT/omnivox-mcp/wiki) is the operator's manual:
-
-- [Setup](https://github.com/Beat-YT/omnivox-mcp/wiki/Setup) — prerequisites, installation, first login, Docker, VPS deployment, security precautions
-- [Connecting Assistants](https://github.com/Beat-YT/omnivox-mcp/wiki/Connecting-Assistants) — MCP client configs, and non-MCP assistants via the tool catalog / OpenAPI spec
-- [Troubleshooting](https://github.com/Beat-YT/omnivox-mcp/wiki/Troubleshooting) — common issues and fixes
-
-For the API surface itself, the server is self-documenting: `GET /tools` and `GET /openapi.json` always reflect the running instance, and the Omnivox mobile API notes live in [`docs/`](docs/).
-
 ## Security
 
 The short version: this behaves like a browser you left logged in on your own computer — nothing more, nothing less. The longer version, because it matters:
@@ -198,18 +152,9 @@ The short version: this behaves like a browser you left logged in on your own co
 
 ### What the access key can do
 
-Treat `accessKey.txt` like your Omnivox password. Anyone holding it gets your full session: reading grades and messages, sending MIO, downloading documents. If it ever leaks:
+Treat `accessKey.txt` like your Omnivox password. Anyone holding it gets your full session: reading grades and messages, sending MIO, downloading documents. If it ever leaks, delete it: a new key is generated on restart.
 
-1. Delete `accessKey.txt` (a new key is generated on restart), and
-2. `npm run reset` + re-login if you want to invalidate the session itself.
-
-### Hardening checklist
-
-- **Don't expose the server to the internet unless you actually need to.** Localhost or LAN is the happy default. If you must go public: TLS via a reverse proxy (e.g. Nginx — [sample config](https://github.com/Beat-YT/omnivox-mcp/wiki/Setup#reverse-proxy-with-nginx-recommended)), and consider IP allowlisting.
-- **In Docker, bind to loopback** unless you're fronting it with a proxy: `"127.0.0.1:3000:3000"` instead of `"3000:3000"`.
-- **Keep the data folder private** — it's gitignored already; add file permissions, and disk encryption if it's a laptop.
-- One instance, one account, by design — there is nothing multi-tenant to leak across.
-- More in [Security Precautions](https://github.com/Beat-YT/omnivox-mcp/wiki/Setup#security-precautions).
+Keep the server on localhost or your LAN unless you actually need it public, and put TLS in front if you do. The full checklist is in [Security Precautions](https://github.com/Beat-YT/omnivox-mcp/wiki/Setup#security-precautions).
 
 ### A note for Skytech
 
