@@ -7,6 +7,7 @@ import { setupPageInjection } from './ovxInjection';
 import { cleanupPreviousChrome } from './cleanup';
 
 const SKYTECH_READY_TIMEOUT_MS = 60000;
+const USER_AGENT_COOKIE_PREFIX = 'SessionSky_CheckUserAgent';
 
 // Extra Chrome flags, space-separated (e.g. "--no-sandbox" when running as root in Docker)
 const extraLaunchArgs = (process.env.BROWSER_LAUNCH_ARGS ?? '').split(/\s+/).filter(Boolean);
@@ -126,18 +127,35 @@ export default class BrowserManager {
         if (fs.existsSync(this.pidFile)) fs.unlinkSync(this.pidFile);
     }
 
-    /** Reloads the Omnivox default page and waits for the Skytech runtime. */
+    /** Reloads the Omnivox default page and waits for the Skytech runtime. Used at launch and by the session refresh. */
     async navigateHome(): Promise<void> {
         if (!this.config.DefaultPage) {
             console.warn('[Puppet] No Omnivox page configured, the session is logged out');
             return;
         }
 
+        await this.deleteUserAgentCookies();
+
         await this.page.goto(this.config.DefaultPage);
         await this.page.waitForFunction(
             () => (window as any).Skytech !== undefined,
             { timeout: SKYTECH_READY_TIMEOUT_MS },
         );
+    }
+
+    /**
+     * Omnivox sets a new SessionSky_CheckUserAgent<guid> cookie for each web session and never
+     * removes the previous ones. Chrome restores them with the profile, so they pile up until the
+     * request headers are too large and the server drops every request. The app's own cleanup
+     * (CheckCookieUserAgent) reads document.cookie and cannot see them: they are HttpOnly.
+     */
+    private async deleteUserAgentCookies(): Promise<void> {
+        const browser = this.requireBrowser();
+        const cookies = (await browser.cookies()).filter((cookie) => cookie.name.startsWith(USER_AGENT_COOKIE_PREFIX));
+        if (cookies.length === 0) return;
+
+        await browser.deleteCookie(...cookies);
+        console.warn(`[Puppet] Deleted ${cookies.length} ${USER_AGENT_COOKIE_PREFIX} cookie(s)`);
     }
 
     private requireBrowser(): Browser {
