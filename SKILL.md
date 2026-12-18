@@ -149,6 +149,12 @@ If the link tool says submission is closed, don't loop on it. Check the due date
 
 `get-overview` is your gate. It shows delta-tracked changes across everything — new docs, grades, announcements, assignments, MIO messages. Only drill into specific tools for sections that actually show changes. Don't call every tool every time.
 
+### Summary Tools First
+
+`get-grades-summary`, `get-assignments-summary`, `get-courses-summary` and `get-absences` each cover every course in one call. Start with those when a question is about the whole term: "how are my grades?" is one `get-grades-summary` call, not a `get-course-evals` call per course.
+
+The per-course tools are for digging into a single course once a summary shows something worth opening.
+
 ### The Calendar is Richer Than the Schedule
 
 `get-schedule` is a **static weekly timetable** — same every week, no exceptions. `get-calendar` is the **real day-by-day truth**: it includes holidays, day swaps (e.g. "Monday schedule" on a Tuesday), cancelled classes, special teaching days, exam periods, institutional events, and student access exam bookings. Always prefer `get-calendar` for "what's happening on X day."
