@@ -3,6 +3,9 @@ const { ipcMain, dialog, BrowserWindow } = require('electron');
 const crypto = require('crypto');
 const fs = require('fs');
 
+// "unspecified" has no Chrome name and is left out
+const SAME_SITE = { strict: 'Strict', lax: 'Lax', no_restriction: 'None' };
+
 class AppSession {
     constructor(device) {
         this.device = device;
@@ -51,8 +54,14 @@ class AppSession {
         return true;
     }
 
+    // Electron names a cookie's expiry and sameSite differently from Chrome, which is what the server
+    // hands them to. Left as is, Chrome ignores both: every cookie becomes a session cookie without sameSite.
     setCookies(cookies) {
-        this.cookies = cookies;
+        this.cookies = cookies.map((cookie) => ({
+            ...cookie,
+            expires: cookie.expirationDate,
+            sameSite: SAME_SITE[cookie.sameSite],
+        }));
     }
 
     setUserCode(code) {

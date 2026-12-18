@@ -44,7 +44,7 @@ The file is saved through a save dialog. Nothing is written to disk automaticall
 
 | File | Contents |
 |---|---|
-| `session.json` | `configuration` (`DefaultPage`, `Code`, `IdAppareil`), `device` (the tablet the app presented itself as) and `cookies` (the full cookie jar) |
+| `session.json` | `configuration` (`DefaultPage`, `Code`, `IdAppareil`), `device` (the tablet the app presented itself as) and `cookies` (the full cookie jar, with `expires` and `sameSite` under the names Chrome takes) |
 
 ## Architecture
 
