@@ -4,7 +4,7 @@ import { mcpServer } from "src/mcp/server";
 import { z } from "zod";
 
 const input = z.object({
-    recipient_id: z.union([recipientIdSchema, z.array(recipientIdSchema)]).describe('Recipient ID(s) — use search-people to find them. Pass a single ID or an array of IDs to send to multiple people.'),
+    recipient_id: z.union([recipientIdSchema, z.array(recipientIdSchema)]).describe('Recipient ID(s) from get-teachers, get-course-people or search-people. Pass a single ID or an array of IDs to send to multiple people.'),
     subject: z.string().describe('Message subject line'),
     message: z.string().describe('Message body (plain text)'),
     hide_recipients: z.boolean().optional().default(false).describe('Hide recipients from each other (like BCC)'),
@@ -13,7 +13,7 @@ const input = z.object({
 mcpServer.registerTool('send-mio-message',
     {
         title: 'Send MIO Message',
-        description: 'Send a new MIO message. Use search-people first to get the recipient_id. Supports sending to multiple recipients at once.',
+        description: "Send a new MIO message to a real person. Never call it without the user's approval: show them the recipient, subject and body first.",
         inputSchema: input,
         annotations: {
             readOnlyHint: false,

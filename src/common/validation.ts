@@ -11,7 +11,7 @@ export const messageIdSchema = z.uuid({
 }).toUpperCase().describe("MIO message ID (UUID, not a number) from get-mio-messages.");
 
 export const recipientIdSchema = z.uuid({
-    message: "recipient_id must be a valid UUID v4 (e.g. 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx'). Use search-people or get-course-people to find recipient IDs.",
+    message: "recipient_id must be a valid UUID v4 (e.g. 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx'). Use get-teachers, get-course-people or search-people to find recipient IDs.",
 });
 
 export const assignmentIdSchema = z.uuid({

@@ -18,7 +18,7 @@ const input = z.object({
 mcpServer.registerTool('reply-mio-message',
     {
         title: 'Reply to MIO Message',
-        description: 'Reply to a MIO message. Sends to the original sender, quotes the original under the reply and links the thread.',
+        description: "Reply to a MIO message. Sends to the original sender and links the thread. Never call it without the user's approval: show them the recipient, subject and body first.",
         inputSchema: input,
         annotations: {
             readOnlyHint: false,

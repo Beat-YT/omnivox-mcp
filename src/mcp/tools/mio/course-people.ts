@@ -48,7 +48,7 @@ mcpServer.registerTool('get-course-people',
                 content: [
                     {
                         type: 'text',
-                        text: 'get-course-people failed. To find a teacher, use get-course-info and get-teachers tools in parallel, for finding students, use search-people with the student name if known.',
+                        text: 'get-course-people failed. To find the teachers of this course, use get-teachers with the same course_id. To find a student, use search-people with their name.',
                         annotations: { audience: ['assistant'] },
                     },
                 ],
