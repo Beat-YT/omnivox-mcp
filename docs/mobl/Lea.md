@@ -599,7 +599,7 @@ Returns teacher photo as `image/png`.
 
 ## POST /Mobl/LeaEtudiant/GetSitesWebSommaireModel
 
-Teacher websites summary.
+Teachers of the student's course groups for a term, with the number of web links each one has published.
 
 **Body:**
 ```
@@ -608,14 +608,59 @@ anSession    string
 
 **Response:**
 ```
-ListeInfosSitesWeb[]
-  ListeInfosCoursGroupe[]
+ListeInfosSitesWeb[]           one entry per teacher
+  ListeInfosCoursGroupe[]      the student's course groups taught by this teacher
     NoCours      string
     NoGroupe     string
     NomCours     string
-  NomEnseignant    string
-  NbLiens          number
-  OidProf          string
+  NomEnseignant    string      first name, then last name
+  NbLiens          number      links published by this teacher
+  OidProf          string      GUID, lowercase
 
 AnSessionDisponible    { ... }
 ```
+
+Teachers with `NbLiens: 0` are listed too (observed on two colleges). On one account the list held the same teachers, in the same order, as `GetEnseignantsSommaireModel` for the same term. `OidProf` is the same GUID as `OID` there, in lowercase where `OID` is uppercase.
+
+A teacher can have several course groups, and a course group can appear under several teachers: one course group was observed under ten of them. `NbLiens` is the total over the categories returned by `GetSitesWebListeModel`.
+
+---
+
+## POST /Mobl/LeaEtudiant/GetSitesWebListeModel
+
+Web links published by one teacher, grouped by category.
+
+**Body:**
+```
+oidProfesseur    string     teacher GUID (`OidProf` from GetSitesWebSommaireModel)
+anSession        string
+```
+
+**Response:**
+```
+NomEnseignant    string
+ListeInfosCoursGroupe[]        the student's course groups taught by this teacher
+  NoCours      string
+  NoGroupe     string
+  NomCours     string
+ListeInfosSitesWeb[]           one entry per category
+  TitreCategorie    string
+  NbLiens           number     links in this category
+  NomEnseignant     string
+  NoCours           null
+  NoGroupe          null
+  NomCours          null
+  ListeSites[]
+    Titre             string
+    URL               string
+    Description       string   may be empty
+    TitreCategorie    string   same as the parent category
+    NomEnseignant     string
+    NoCours           null
+    NoGroupe          null
+    NomCours          null
+```
+
+`TitreCategorie` is free text; the observed titles were course names and topics. `NoCours`, `NoGroupe` and `NomCours` were `null` on every category and link of the observed response (one teacher, six categories, eleven links). Whether they are set for links attached to a course was not confirmed. The response has no `AnSessionDisponible`.
+
+The app requests this model with the `OIDProf` parameter of its link list page and the selected term, and renders `Titre`, `URL` and `Description` for each link in `ListeSites` (confirmed from the app's JS).
