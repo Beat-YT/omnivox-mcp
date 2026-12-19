@@ -18,13 +18,17 @@ const output = z.object({
     teachers: z.array(z.string()),
 });
 
+/**
+ * @deprecated Use the `get-teachers` tool instead. This tool is kept for backward compatibility but may be removed in future versions.
+ */
 mcpServer.registerTool('get-course-info',
     {
         title: 'Get Course Info',
-        description: 'Retrieve info about a specific course. Includes the course identity and teacher names.',
+        description: 'Deprecated: Use the `get-teachers` tool instead.',
         inputSchema: input,
         outputSchema: output,
         annotations: {
+            title: 'Get Course Info (Deprecated)',
             readOnlyHint: true,
             destructiveHint: false,
         }
