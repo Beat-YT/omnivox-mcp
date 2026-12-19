@@ -11,6 +11,7 @@ import { NotesDetailModel } from "@typings/Lea/NotesDetailModel";
 import { AbsencesSommaireModel } from "@typings/Lea/AbsencesSommaireModel";
 import { EnseignantsDetailModel } from "@typings/Lea/EnseignantsDetail";
 import { EnseignantsSommaireModel } from "@typings/Lea/EnseignantsSommaire";
+import { SitesWebSommaireModel } from "@typings/Lea/SitesWebSommaireModel";
 
 export function GetDefaultModel(term?: string) {
     return omnivox.postJson<DefaultModel.ResponseModel>(
@@ -97,6 +98,13 @@ export function GetEnseignantsDetailModel(oid: string, term: string) {
 export function GetEnseignantsSommaireModel(term: string) {
     return omnivox.postJson<EnseignantsSommaireModel.ResponseModel>(
         '/Mobl/LeaEtudiant/GetEnseignantsSommaireModel',
+        { anSession: term }
+    );
+}
+
+export function GetSitesWebSommaireModel(term: string) {
+    return omnivox.postJson<SitesWebSommaireModel.ResponseModel>(
+        '/Mobl/LeaEtudiant/GetSitesWebSommaireModel',
         { anSession: term }
     );
 }

@@ -1,21 +1,21 @@
-import { GetEnseignantsSommaireModel } from "@api/Lea";
+import { GetEnseignantsSommaireModel, GetSitesWebSommaireModel } from "@api/Lea";
 import { getDefaultTermId } from "@common/omnivoxHelper";
-import { teachersSummarySchema } from "@schemas/courses/teachers";
-import { transformTeachers } from "@transformers/courses/teachers";
-import { termIdSchema } from "@common/validation";
+import { courseIdSchema, termIdSchema } from "@common/validation";
 import { mcpServer } from "src/mcp/server";
 import { z } from "zod";
 
 const input = z.object({
     term_id: termIdSchema.optional(),
+    course_id: courseIdSchema
+        .describe("Filters to only list the teachers of this course when specified. Full course ID including group number.")
+        .optional(),
 });
 
 mcpServer.registerTool('get-teachers',
     {
         title: 'Get Teachers',
-        description: 'Fallback tool to get all teachers for a term. Returns names, departments, offices, phone numbers, and MIO IDs, but does NOT include which course each teacher teaches. Prefer get-course-people to look up teachers for a specific course — only use this tool if get-course-people fails or you need the full roster.',
+        description: "Retrieve the student's teachers and their contact info for a given term or the current term.",
         inputSchema: input,
-        outputSchema: teachersSummarySchema,
         annotations: {
             readOnlyHint: true,
             destructiveHint: false,
@@ -23,23 +23,35 @@ mcpServer.registerTool('get-teachers',
     },
     async (args) => {
         const term = args.term_id || await getDefaultTermId();
-        const model = await GetEnseignantsSommaireModel(term);
-        const teachers = transformTeachers(model);
+        const [summary, sites] = await Promise.all([
+            GetEnseignantsSommaireModel(term),
+            GetSitesWebSommaireModel(term),
+        ]);
+
+        const teachers = (summary.ListeSommaire ?? [])
+            .map(t => {
+                const oid = t.OID.toLowerCase();
+                const site = (sites.ListeInfosSitesWeb ?? []).find(s => s.OidProf.toLowerCase() === oid);
+                const courses = (site?.ListeInfosCoursGroupe ?? []).map(c => ({ id: `${c.NoCours}.${c.NoGroupe}`, name: c.NomCours }));
+                return { ...t, oid, courses };
+            })
+            .filter(t => !args.course_id || t.courses.some(c => c.id === args.course_id));
 
         const lines = [
-            `# Teachers — term ${teachers.term_id} (${teachers.teachers.length})`,
-            '',
-            ...teachers.teachers.map(t => [
-                `## ${t.name}`,
-                t.department ? `- Department: ${t.department}` : null,
-                t.office ? `- Office: ${t.office}` : null,
-                t.phone ? `- Phone: ${t.phone}` : null,
-            ].filter(Boolean).join('\n') + '\n'),
+            `# Teachers (${teachers.length})`,
+            args.course_id ? `Term ${term}, course ${args.course_id}` : `Term ${term}`,
         ];
+        if (!teachers.length) lines.push('', args.course_id ? 'No teacher found for this course.' : 'No teachers for this term.');
 
-        return {
-            content: [{ type: 'text', text: lines.join('\n') }],
-            structuredContent: teachers,
-        };
+        for (const t of teachers) {
+            lines.push('', `## ${`${t.Prenom} ${t.Nom}`.trim()}`);
+            for (const c of t.courses) lines.push(`- Course: ${c.name} (${c.id})`);
+            if (t.NomDepartement) lines.push(`- Department: ${t.NomDepartement}`);
+            if (t.EmplacementBureau) lines.push(`- Office: ${t.EmplacementBureau}`);
+            if (t.NoTelephone) lines.push(`- Phone: ${t.NoTelephone}`);
+            lines.push(t.DesactiverMIO === 'N' ? `- MIO ID: ${t.oid}` : '- MIO: disabled');
+        }
+
+        return { content: [{ type: 'text', text: lines.join('\n') }] };
     }
 );
