@@ -11,6 +11,7 @@ const USER_AGENT_COOKIE_PREFIX = 'SessionSky_CheckUserAgent';
 
 // Extra Chrome flags, space-separated (e.g. "--no-sandbox" when running as root in Docker)
 const extraLaunchArgs = (process.env.BROWSER_LAUNCH_ARGS ?? '').split(/\s+/).filter(Boolean);
+const headless = !process.argv.includes('--no-headless');
 
 /**
  * Owns a single Puppeteer browser logged into Omnivox and its main page.
@@ -67,7 +68,7 @@ export default class BrowserManager {
         }
 
         this.browser = await puppeteer.launch({
-            headless: true,
+            headless,
             userDataDir: this.browserDataDir,
             defaultViewport: null,
             handleSIGHUP: false,
