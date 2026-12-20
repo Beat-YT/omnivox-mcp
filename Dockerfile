@@ -30,6 +30,10 @@ RUN npm install
 
 COPY . .
 
+# must use this for puppeteer to work in docker
+ENV BROWSER_LAUNCH_ARGS="--no-sandbox --disable-setuid-sandbox"
+
 EXPOSE 3000
 
 CMD ["node", "--import", "tsx", "src/index.js", "--http"]
+# node --import tsx src/index.js --http

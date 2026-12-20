@@ -1,7 +1,7 @@
 import { getDefaultTermId } from "@common/omnivoxHelper";
 import { GetDocumentFichier } from "@api/LeaDownload";
 import { mcpServer } from "src/mcp/server";
-import { isHttpMode } from "@common/transportMode";
+import { getServerUrl, isLinksEnabled } from "@common/transportMode";
 import { createWebToken } from "src/security/omniWebToken";
 import { saveDownload } from "@common/downloads";
 import { courseIdSchema, termIdSchema } from "@common/validation";
@@ -25,9 +25,7 @@ mcpServer.registerTool('get-document-link',
     },
     async (args) => {
         const term = args.term_id || await getDefaultTermId();
-
-        const serverBaseUrl = process.env.MCP_SERVER_URL;
-        if (isHttpMode() && serverBaseUrl) {
+        if (isLinksEnabled()) {
             const token = createWebToken({
                 type: 'lea-document',
                 courseId: args.course_id,
@@ -35,7 +33,7 @@ mcpServer.registerTool('get-document-link',
                 termId: term,
             });
 
-            const url = `${serverBaseUrl}/download/document?token=${token}`;
+            const url = `${getServerUrl()}/download/document?token=${token}`;
 
             return {
                 content: [{ type: 'text', text: `Download link (expires in 15 minutes): ${url}` }],

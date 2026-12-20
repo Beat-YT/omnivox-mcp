@@ -1,6 +1,6 @@
 import { GetTravauxDetailModel } from "@api/Lea";
 import { getDefaultTermId } from "@common/omnivoxHelper";
-import { isHttpMode } from "@common/transportMode";
+import { getServerUrl, isHttpMode, isLinksEnabled } from "@common/transportMode";
 import { toDisplayDate } from "@common/transformHelpers";
 import { assignmentIdSchema, courseIdSchema, termIdSchema } from "@common/validation";
 import { depositFiles, dueMs } from "@common/assignmentHandIn";
@@ -34,8 +34,7 @@ mcpServer.registerTool('get-assignment-submit-link',
         },
     },
     async (args) => {
-        const serverBaseUrl = process.env.MCP_SERVER_URL;
-        if (!isHttpMode() || !serverBaseUrl) {
+        if (!isLinksEnabled()) {
             throw new Error('get-assignment-submit-link requires HTTP mode with MCP_SERVER_URL set to the server\'s public base URL (e.g. https://omnivox.example.com). The link must redirect the user\'s browser through this server.');
         }
 
@@ -72,7 +71,7 @@ mcpServer.registerTool('get-assignment-submit-link',
             : ' The deposit is empty.';
 
         const result = {
-            url: `${serverBaseUrl}/link/assignment-submit?token=${token}`,
+            url: `${getServerUrl()}/link/assignment-submit?token=${token}`,
             msg: `Submit link for "${t.Titre}" (expires in 15 minutes).${due ? ` Due ${toDisplayDate(due)}.` : ''}${depositNote} Opening it logs the user into Omnivox and lands on the upload page. Nothing is submitted until they upload there.`,
         };
 

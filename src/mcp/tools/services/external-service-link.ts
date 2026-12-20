@@ -1,6 +1,6 @@
 import { BuildServiceAutoLoginUrl } from "@api/AutoLoginWeb";
 import { isServiceLinksEnabled, serviceCodeSchema } from "@common/externalServices";
-import { isHttpMode } from "@common/transportMode";
+import { getServerUrl, isHttpMode, isLinksEnabled } from "@common/transportMode";
 import { createWebToken } from "src/security/omniWebToken";
 import { mcpServer } from "src/mcp/server";
 import { z } from "zod";
@@ -56,10 +56,9 @@ mcpServer.registerTool('get-service-link',
         const code = args.service;
         console.warn(`[ServiceLink] "${code}" requested`);
 
-        const serverBaseUrl = process.env.MCP_SERVER_URL;
-        if (isHttpMode() && serverBaseUrl) {
+        if (isLinksEnabled()) {
             const token = createWebToken({ type: 'external-service', code });
-            const url = `${serverBaseUrl}/link/service?token=${token}`;
+            const url = `${getServerUrl()}/link/service?token=${token}`;
             return linkResult(url, `Link for "${code}" (expires in 15 minutes). This logs the browser into the user's full Omnivox account. Treat it like a password.`);
         }
 

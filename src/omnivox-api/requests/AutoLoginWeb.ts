@@ -75,6 +75,18 @@ export async function BuildAssignmentSubmitUrl(courseId: string, assignmentId: s
     return BuildCvirAutoLoginUrl(`/cvir/dtrv/DepotTravail.aspx?${depotQs}`);
 }
 
+export async function BuildGradesUrl(lang: 'ANG' | 'FRA'): Promise<string> {
+    const qs = new URLSearchParams({
+        Module: 'note',
+        Item: 'notefinale',
+        L: lang,
+        ServEnsCVIR: '',
+        ServEns: '',
+    });
+
+    return BuildCvirAutoLoginUrl(`/cvir/Service.aspx?${qs.toString()}`);
+}
+
 async function finalize(relativeUrl: string, withToken: boolean): Promise<string> {
     const origin = new URL(omnivoxConfig.DefaultPage).origin;
     let url = relativeUrl.startsWith('http') ? relativeUrl : origin + relativeUrl;

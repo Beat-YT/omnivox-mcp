@@ -1,6 +1,6 @@
 import { GetMioAttachment } from "@api/Mio";
 import { mcpServer } from "src/mcp/server";
-import { isHttpMode } from "@common/transportMode";
+import { getServerUrl, isLinksEnabled } from "@common/transportMode";
 import { messageIdSchema } from "@common/validation";
 import { createWebToken } from "src/security/omniWebToken";
 import { saveDownload } from "@common/downloads";
@@ -22,15 +22,14 @@ mcpServer.registerTool('get-mio-attachment-link',
         },
     },
     async (args) => {
-        const serverBaseUrl = process.env.MCP_SERVER_URL;
-        if (isHttpMode() && serverBaseUrl) {
+        if (isLinksEnabled()) {
             const token = createWebToken({
                 type: 'mio-attachment',
                 messageId: args.message_id,
                 attachmentId: args.attachment_id,
             });
 
-            const url = `${serverBaseUrl}/download/mio-attachment?token=${token}`;
+            const url = `${getServerUrl()}/download/mio-attachment?token=${token}`;
 
             return {
                 content: [{ type: 'text', text: `Download link (expires in 15 minutes): ${url}` }],
