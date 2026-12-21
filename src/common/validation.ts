@@ -14,6 +14,9 @@ export const recipientIdSchema = z.uuid({
     message: "recipient_id must be a valid UUID v4 (e.g. 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx'). Use get-teachers, get-course-people or search-people to find recipient IDs.",
 });
 
+export const mioAttachmentIdsSchema = z.array(z.string()).max(10).optional().default([])
+    .describe("attachment_id values from upload-mio-attachment, 10 at most. An attachment_id works for one message.");
+
 export const assignmentIdSchema = z.uuid({
     message: "assignment_id must be a valid UUID (e.g. 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx'). Use get-course-assignments to find assignment IDs.",
 }).describe("Assignment ID (UUID) from get-course-assignments.");

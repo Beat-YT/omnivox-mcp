@@ -19,6 +19,8 @@ The server supports two transport modes, selected at startup:
 - **HTTP (default):** `npm start` — starts an Express server with the Streamable HTTP MCP transport at `/mcp?key=...`, REST tool gateway, and access key authentication.
 - **stdio (deprecated, not recommended):** `npm run start:stdio` — the MCP client launches the server as a subprocess and communicates over stdin/stdout. No Express server, no access key, no REST API. All logs go to stderr to keep stdout clean for the MCP protocol.
 
+stdio mode is legacy. Do not write any code that covers for it, such as a tool description that changes with the transport mode.
+
 ## Architecture
 
 ### Startup Flow (`src/index.js`)
@@ -54,7 +56,7 @@ MCP Tools (src/mcp/tools/)     Express Routes (src/express/routes/) [HTTP mode o
           (src/omnivox-api/puppet/)
 ```
 
-- **API Requests** (`src/omnivox-api/requests/`): Raw calls to Omnivox mobile API endpoints through the shared `omnivox` client (`src/omnivox-api/puppet/index.ts`). POST/JSON requests use `omnivox.postJson()` which runs `Skytech.Commun.Utils.HttpRequestWorker.PostJSON` inside `page.evaluate()` and throws `OmnivoxMoblError` when the response envelope signals a block, maintenance window or unavailable module (see `docs/README.md`). File downloads use `omnivox.download()`, which does not go through the page at all: the file endpoints need the session cookies but not the challenge, so `src/omnivox-api/puppet/download.ts` requests the file from Node with undici, using the browser's cookies and user agent and Chrome's navigation headers, and returns the body as a stream. Consumers pipe it (to the HTTP response or to disk) and never buffer it, so file size does not matter.
+- **API Requests** (`src/omnivox-api/requests/`): Raw calls to Omnivox mobile API endpoints through the shared `omnivox` client (`src/omnivox-api/puppet/index.ts`). POST/JSON requests use `omnivox.postJson()` which runs `Skytech.Commun.Utils.HttpRequestWorker.PostJSON` inside `page.evaluate()` and throws `OmnivoxMoblError` when the response envelope signals a block, maintenance window or unavailable module (see `docs/README.md`). File uploads use `omnivox.postFile()`, which sends a file from disk as multipart form data through the app's `PostFormData`: Chrome reads the file itself through a file input, so the bytes never pass through Node. File downloads use `omnivox.download()`, which does not go through the page at all: the file endpoints need the session cookies but not the challenge, so `src/omnivox-api/puppet/download.ts` requests the file from Node with undici, using the browser's cookies and user agent and Chrome's navigation headers, and returns the body as a stream. Consumers pipe it (to the HTTP response or to disk) and never buffer it, so file size does not matter.
 - **Transformers** (`src/mcp/transformers/`): Convert raw API responses into validated Zod schemas. Each transformer maps to a specific schema.
 - **Schemas** (`src/mcp/schemas/`): Zod schemas defining the structured output shapes.
 - **MCP Server** (`src/mcp/server.ts`): Creates and exports the `mcpServer` instance.
@@ -73,6 +75,8 @@ Not every agent harness speaks MCP. Several of them (OpenAI-style "actions", Lan
 - **`GET /openapi.json`** (`src/express/routes/openapi.ts`) — generates an OpenAPI 3.1 document from the registered MCP tools. Every enabled tool becomes `POST /tools/{tool-name}` with its Zod input schema converted to JSON Schema, its description as the operation description, and `x-readOnly` when the tool declares `readOnlyHint`. Harnesses point at this URL and pick up new tools automatically.
 - **`GET /tools`** — same tool list as JSON, for harnesses that take a flat tool list rather than a spec.
 - **`POST /tools/{tool-name}`** — calls a tool by name. Parameters go in the JSON body; the response is the tool's `structuredContent` as JSON when it sets one, otherwise its text output as `text/markdown`. The OpenAPI document declares JSON with the tool's `outputSchema` when it has one and `text/markdown` otherwise, so a tool that sets `structuredContent` must declare an `outputSchema`.
+
+- **`POST /mio/attachments?filename=<name>`** (`src/express/routes/mio.ts`): uploads the raw request body to MIO as a file and answers `{ attachment_id, name, size }`. It is the HTTP counterpart of `upload-mio-attachment`, for clients that cannot put a file in the uploads folder: the `attachment_id` goes in the `attachment_ids` of `send-mio-message` or `reply-mio-message`. It is not a tool and is not in the OpenAPI document. `409` means MIO refused the file or Omnivox refused the request, with the reason in `error`.
 
 Status codes carry meaning for the harness: `400` is invalid input with Zod issues, `409` means Omnivox refused to return data (an `OmnivoxMoblError`: mandatory document or survey block, maintenance window, unavailable module; or an `OmnivoxSessionExpiredError`: the session is logged out) and the body's `error` is the message to relay to the user, `500` is a server-side failure. The `409` is declared in the spec so harnesses can present it as a tool result rather than a crash.
 
@@ -105,7 +109,7 @@ Write docs in a technical, neutral and objective register. State what the app an
 Runs a Puppeteer browser logged into Omnivox. API requests go through this browser — there is no separate HTTP client for them. File downloads are the one exception: `download()` reads the cookies out of the browser and fetches the file from Node.
 
 - **`index.ts`**: Exports the shared `omnivox` instance of `OmnivoxClient`, built from the `BROWSER_SLEEP` and `BROWSER_REFRESH_INTERVAL` env vars, plus the `OmnivoxClient` and `BrowserManager` classes and the module types.
-- **`OmnivoxClient.ts`**: Entry point for everything that talks to Omnivox. Owns a `BrowserManager` and keeps it ready: lazy launch on first use, retry after a failed launch, idle sleep, periodic session refresh, and one relaunch when Chrome drops the page frame. Methods: `start()`, `stop()`, `health()`, `page()`, `postJson<T>(url, payload)`, `request(url, init)`, `download(url)`, `openFrame(url)`.
+- **`OmnivoxClient.ts`**: Entry point for everything that talks to Omnivox. Owns a `BrowserManager` and keeps it ready: lazy launch on first use, retry after a failed launch, idle sleep, periodic session refresh, and one relaunch when Chrome drops the page frame. Methods: `start()`, `stop()`, `health()`, `page()`, `postJson<T>(url, payload)`, `postFile<T>(url, field, filePath, fileName, fields?)`, `request(url, init)`, `download(url)`, `openFrame(url)`.
 - **`BrowserManager.ts`**: Chrome lifecycle only. `launch()` cleans up a previous Chrome from the PID file and lock files, wipes the profile when a `session.json` is pending, launches Puppeteer with the persistent profile, sets the session cookies and loads the Omnivox home page; `navigateHome()` reloads it, at launch and on each session refresh, after deleting the `SessionSky_CheckUserAgent<guid>` cookies; `destroy()` closes or kills the process and removes the PID file. Omnivox sets one of those cookies per web session and never removes the old ones. Chrome restores them with the profile, so without the cleanup they pile up until the request headers are too large and the server resets every request. They are HttpOnly, which is why the app's own cleanup (`CheckCookieUserAgent`, on `document.cookie`) does not see them.
 - **`OmnivoxMoblError.ts`** (`src/omnivox-api/`): Thrown by `postJson()` when `isError(payload)` matches the envelope (`NaviguerPage` set, `IsPeriodeArret`, `IsAvailable: false`). The message is written for the model to relay; the raw envelope stays on `.payload`.
 - **`OmnivoxSessionExpiredError.ts`** (`src/omnivox-api/`): Thrown by `postJson()` and `request()` before any request when the session is logged out (empty `DefaultPage`, or no mobile runtime on the page). The message tells the model what the student has to do.
@@ -125,7 +129,14 @@ Separate Electron app that authenticates with Omnivox and offers `session.json` 
   - Last resort for hosts without a volume: `OMNIVOX_SESSION` (raw or base64 JSON, same content as `session.json`). It is not a `session.json`: it is only read when there is no `session.json` and `browser/` does not exist, and it then provides `config.json` and the cookies of the new profile. The volume stays the recommended setup.
 - `config.json` - Omnivox config (`DefaultPage`, `Code`, `IdAppareil`, `Device`). Loaded once into the `omnivoxConfig` instance (`OmnivoxConfig` class in `src/omnivox-api/config.ts`). `Device` is handled by `DeviceConfig` (`src/omnivox-api/DeviceConfig.ts`), which falls back to `shared/defaultDevice.json` when it is missing or incomplete. `DefaultPage` and `Code` become empty when Omnivox logs the session out; the server still starts, and tools fail with `OmnivoxSessionExpiredError` until a new session is installed.
 - `accessKey.txt` - API access key (HTTP mode only)
+- `uploads/` - Drop folder for MIO attachments, created at startup. `upload-mio-attachment` only reads files placed here.
 - `deltaSnapshots.json` - Persisted delta tracker snapshots for "what changed since last call"
+
+### MIO Attachments (`src/common/mioAttachments.ts`)
+
+Attaching a file takes two steps. `upload-mio-attachment` takes the name of a file in `<data dir>/uploads/`, uploads it to MIO (`UploadAttachements`, one request per file) and returns its `attachment_id`. `send-mio-message` and `reply-mio-message` then take `attachment_ids`: `sendWithAttachments()` looks them up and runs the send. An ID that is not an uploaded file stops the send and comes back as an `isError` result. A file that cannot be uploaded (not in the folder, no extension, refused by Omnivox through `Etat`) is an `isError` result of the upload tool.
+
+No tool takes a path: a path parameter would let an injected instruction mail out any file the server process can read. A file reaches the server through the drop folder or through `POST /mio/attachments`. Uploaded files are kept in memory by ID until a message uses them, so an `attachment_id` works for one message and does not survive a restart.
 
 ### Delta Tracker (`src/common/deltaTracker.ts`)
 
@@ -169,7 +180,7 @@ The Zod schemas in `src/mcp/schemas/` and the transformers in `src/mcp/transform
 
 - **ES Modules**: Project uses `"type": "module"` - all imports use ESM syntax.
 - **Mixed JS/TS**: Entry point (`index.js`) and security files are JavaScript; MCP layer (tools, schemas, transformers), Express layer (server, routes), and API requests are TypeScript.
-- **API requests via Puppeteer**: POST/JSON uses `omnivox.postJson()`, page rendering uses `omnivox.openFrame()`. No axios or separate HTTP client. File downloads use `omnivox.download()`, which runs in Node through undici with the browser's cookies and streams the body.
+- **API requests via Puppeteer**: POST/JSON uses `omnivox.postJson()`, file uploads use `omnivox.postFile()`, page rendering uses `omnivox.openFrame()`. No axios or separate HTTP client. File downloads use `omnivox.download()`, which runs in Node through undici with the browser's cookies and streams the body.
 - **Plugin Discovery**: Both MCP tools and routes are auto-loaded by scanning their directories - no manual registration needed.
 - **Term ID Caching**: `src/common/omnivoxHelper.ts` caches the current term ID for 5 days to avoid redundant API calls. Most tools accept an optional `term_id` parameter, falling back to cached current term.
 - **No named functions in `page.evaluate()`**: tsx/esbuild injects `__name()` wrappers on `function` declarations. Always use arrow functions inside `evaluate()`.

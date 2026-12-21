@@ -55,7 +55,7 @@ export function SearchMessages(folder: string, query: string, count = 21) {
     );
 }
 
-export function SendMessage(to: string, subject: string, message: string, cacheDestinataire = false, replyToId?: string, replyAll = false) {
+export function SendMessage(to: string, subject: string, message: string, attachments: MioModel.Attachement[] = [], cacheDestinataire = false, replyToId?: string, replyAll = false) {
     return omnivox.postJson<any>(
         '/Mobl/Mio/SendMessage',
         {
@@ -63,12 +63,30 @@ export function SendMessage(to: string, subject: string, message: string, cacheD
             "To": to,
             "Message": message,
             "Sujet": subject,
-            "Attachements": [],
+            "Attachements": attachments.map(a => ({
+                "NomFichier": a.NomFichier,
+                "ContentType": a.ContentType,
+                "TailleOctet": a.TailleOctet,
+                "Etat": a.Etat,
+                "Mobile": true,
+                "IDFichierAttachement": a.IDFichierAttachement,
+                "DateHeureCreation": a.DateHeureCreation
+            })),
             "IDMessageReply": replyToId ?? "undefined",
             "derniereAction": replyToId ? (replyAll ? "3" : "1") : "0",
             "CacheDestinataire": cacheDestinataire
         }
     ).then(r => !!r);
+}
+
+// Stages one file for a message that is not sent yet. The returned attachment goes in SendMessage.
+export function UploadAttachement(filePath: string, fileName: string) {
+    return omnivox.postFile<MioModel.UploadResponse>(
+        '/Mobl/Mio/UploadAttachements',
+        'FileUpload',
+        filePath,
+        fileName
+    );
 }
 
 export function CategoriseMessage(messageId: string, folderId: string) {

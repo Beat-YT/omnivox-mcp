@@ -62,9 +62,14 @@ export namespace MioModel {
         IsBrouillon: boolean;
     }
 
+    export interface UploadResponse {
+        Attachements: Attachement[];
+    }
+
     export interface Attachement {
         IDFichierAttachement: string;
-        IDMessage: string;
+        /** null on a file that was uploaded but not sent yet */
+        IDMessage: string | null;
         NomFichier: string;
         ContentType: string;
         TailleOctet: number;

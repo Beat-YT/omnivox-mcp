@@ -15,6 +15,8 @@ export interface OmnivoxClientOptions {
 }
 
 const FRAME_LOAD_TIMEOUT_MS = 30000;
+// Under Puppeteer's 180 s protocol timeout, so a stalled upload fails in the page with a readable reason
+const UPLOAD_TIMEOUT_MS = 120000;
 
 /**
  * Entry point for everything that talks to Omnivox. Owns a BrowserManager and
@@ -114,6 +116,47 @@ export default class OmnivoxClient {
                 });
             }, url, payload),
         );
+
+        if (OmnivoxMoblError.isError(result)) throw new OmnivoxMoblError(result);
+
+        return result;
+    }
+
+    /**
+     * POST a file as multipart form data through Omnivox's own request worker, with optional text fields next to it.
+     * Chrome reads the file from disk, the bytes never pass through Node.
+     */
+    async postFile<T = any>(url: string, field: string, filePath: string, fileName: string, fields: Record<string, string> = {}): Promise<T> {
+        const result = await this.withSession(async (page) => {
+            // A refresh reloads the page and would abort the upload
+            this.delayRefresh();
+
+            const input = await page.evaluateHandle(() => {
+                const el = document.createElement('input');
+                el.type = 'file';
+                return el;
+            });
+
+            try {
+                await input.uploadFile(filePath);
+
+                return await input.evaluate((el, url, field, fileName, fields, timeoutMs) => {
+                    return new Promise<any>((resolve, reject) => {
+                        const data = new FormData();
+                        for (const name in fields) data.append(name, fields[name]);
+                        data.append(field, el.files![0], fileName);
+
+                        (window as any).Skytech.Commun.Utils.HttpRequestWorker.PostFormData(url, data,
+                            (result: any) => resolve(result),
+                            (error: any) => reject(new Error(error === 'Timeout' ? 'The upload to Omnivox timed out' : `Omnivox answered ${error?.status} to the upload`)),
+                            timeoutMs,
+                        );
+                    });
+                }, url, field, fileName, fields, UPLOAD_TIMEOUT_MS);
+            } finally {
+                await input.dispose();
+            }
+        });
 
         if (OmnivoxMoblError.isError(result)) throw new OmnivoxMoblError(result);
 
@@ -292,6 +335,14 @@ export default class OmnivoxClient {
                 console.warn('[Omnivox] Session refresh failed:', err.message);
             }
         }, this.options.refreshIntervalMs);
+    }
+
+    /** Pushes the next session refresh a full interval back. */
+    private delayRefresh(): void {
+        if (!this.refreshTimer) return;
+        clearInterval(this.refreshTimer);
+        this.refreshTimer = null;
+        this.scheduleRefresh();
     }
 
     private clearTimers(): void {
