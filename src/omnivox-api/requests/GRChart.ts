@@ -2,19 +2,30 @@ import { DownloadResult, omnivox } from "../puppet";
 import { BuildGradesUrl, BuildServiceAutoLoginUrl } from "./AutoLoginWeb";
 import { Readable } from 'node:stream';
 
+/**
+ * Retrieves the progression chart as a PDF.
+ * I guess this still isnt scraping, cause scraping would like be reading the page html and extracting stuff but...
+ * this is like, only a pdf screenshot, so not real scraping. lol ツ
+ * 
+ * @param lang The language of the chart.
+ * @param withPrealable Whether to include the prealable in the pdf.
+ * @returns A promise that resolves to the downloaded PDF.
+ */
 export async function GetGrchProgressionChartPdf(lang: 'ANG' | 'FRA' = 'ANG', withPrealable: boolean = true): Promise<DownloadResult> {
+    await omnivox.assertLoggedIn();
+
     const browser = (await omnivox.page()).browser();
     const page = await browser.newPage();
 
     try {
         // GrilleImp.ovx calls window.print() on load, which opens a modal print preview and blocks page.pdf()
-        await page.evaluateOnNewDocument(() => { window.print = () => {}; });
+        await page.evaluateOnNewDocument(() => { window.print = () => { }; });
 
         const { url } = await BuildServiceAutoLoginUrl('grch'); // get a autologin url to the notefinales page.
         await page.goto(url, { waitUntil: 'load' });
 
         // class: lien-imprimer-container
-        await page.waitForSelector('.lien-imprimer-container a', { timeout: 5000 });
+        await page.waitForSelector('.lien-imprimer-container a', { timeout: 5000 }).catch(() => {});
 
         const location = new URL(page.url());
         if (!location.pathname.startsWith('/estd/grch')) {

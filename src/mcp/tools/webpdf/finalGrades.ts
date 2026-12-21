@@ -4,6 +4,7 @@ import { getServerUrl, isLinksEnabled } from "src/common/transportMode";
 import { createWebToken } from "src/security/omniWebToken";
 import { GetCvirNotesPdf } from "src/omnivox-api/requests/CvirNotes";
 import { z } from "zod";
+import { omnivox } from "src/omnivox-api/puppet";
 
 const input = z.object({
     lang: z.enum(['ANG', 'FRA']).default('ANG').describe('The language of the transcript. ANG for English, FRA for French.'),

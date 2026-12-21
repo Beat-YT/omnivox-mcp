@@ -2,7 +2,16 @@ import { DownloadResult, omnivox } from "../puppet";
 import { BuildGradesUrl } from "./AutoLoginWeb";
 import { Readable } from 'node:stream';
 
+/**
+ * So turns out omnivox doesnt expose final grades as api data, in the app it opens this webview.
+ * And the models want this data, so instead the next best thing without scraping is just to get a pdf capture of the page.
+ * 
+ * @param lang The language of the transcript. ANG for English, FRA for French.
+ * @returns Download result containing the pdf of the transcript.
+ */
 export async function GetCvirNotesPdf(lang: 'ANG' | 'FRA' = 'ANG'): Promise<DownloadResult> {
+    await omnivox.assertLoggedIn();
+
     const browser = (await omnivox.page()).browser();
     const page = await browser.newPage();
 

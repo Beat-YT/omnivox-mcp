@@ -107,6 +107,23 @@ export default class OmnivoxClient {
         return this.requireBrowser().page;
     }
 
+    /** Throws an error if the client is not logged in. Use for tools that dont use postJson. */
+    async assertLoggedIn(): Promise<void> {
+        if (!omnivoxConfig.DefaultPage) throw new OmnivoxSessionExpiredError();
+
+        const postJsonAvailable = await this.withPage((page) =>
+            page.evaluate(() => !!(window as any).Skytech?.Commun?.Utils?.HttpRequestWorker?.PostJSON),
+        );
+
+        if (!postJsonAvailable) throw new OmnivoxSessionExpiredError();
+
+        const page = await this.page();
+        const defaultPage = new URL(omnivoxConfig.DefaultPage).origin.toLowerCase();
+        if (!page.url().toLowerCase().startsWith(defaultPage)) throw new OmnivoxSessionExpiredError();
+
+        // i guess we are logged in.
+    }
+
     /** POST a JSON payload to a mobile API endpoint through Omnivox's own request worker. */
     async postJson<T = any>(url: string, payload: unknown = {}): Promise<T> {
         const result = await this.withSession((page) =>
