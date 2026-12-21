@@ -12,7 +12,13 @@ const input = z.object({
 mcpServer.registerTool('download-grades-transcript',
     {
         title: 'Download Grades Transcript',
-        description: "Retrieve the transcript of grades of the student as a PDF. It includes all final grades for all past terms, it is also known as the 'Final grades and R score' in Omnivox.",
+         description: [
+            "Downloads the student's unofficial Omnivox transcript ('Final grades and R score', relevé de notes) as a PDF.",
+            'It lists every final grade posted to date, including failed attempts, with class average, R score per course, credits and semester, plus the program and global R score (cote R).',
+            'The official transcript is protected in Omnivox and can only be opened by the student.',
+            'Use for: any question about past grades, failed courses, or R score.',
+            'Do not use for: courses left to take, course selection or prerequisites (use download-progression-chart), or running grades in current courses (Léa).',
+        ].join(' '),
         inputSchema: input,
         annotations: {
             destructiveHint: false,
@@ -20,7 +26,7 @@ mcpServer.registerTool('download-grades-transcript',
     },
     async (input) => {
         if (isLinksEnabled()) {
-            const token = createWebToken({ type: 'grades-transcript', lang: input.lang });
+            const token = createWebToken({ type: 'grades', lang: input.lang });
             const url = `${getServerUrl()}/download/gradespdf?token=${token}`;
             return {
                 content: [{ type: 'text', text: `Download link (expires in 15 minutes): ${url}` }],
