@@ -1,4 +1,5 @@
 import * as express from 'express';
+import { pipeline } from 'stream/promises';
 import { omnivox } from 'src/omnivox-api/puppet';
 import { OmnivoxSessionExpiredError } from 'src/omnivox-api/OmnivoxSessionExpiredError';
 import { ValidateAccessKey } from 'src/security/accessKey';
@@ -9,6 +10,12 @@ router.all('/Mobl/{*path}', ValidateAccessKey, express.raw({ type: '*/*', limit:
     const target = `${req.originalUrl}`;
 
     try {
+        const directHeader = req.get('X-Mcp-Direct-Request');
+        if (directHeader === 'true' || directHeader === '1') {
+            await forwardWithoutChallenge(req, res, target);
+            return;
+        }
+
         const body = Buffer.isBuffer(req.body) && req.body.length > 0
             ? req.body.toString('utf-8')
             : undefined;
@@ -39,5 +46,25 @@ router.all('/Mobl/{*path}', ValidateAccessKey, express.raw({ type: '*/*', limit:
         res.status(502).json({ error: err.message || 'Proxy error' });
     }
 });
+
+/** Sends the request from Node, without the challenge, and streams the answer byte for byte. */
+async function forwardWithoutChallenge(req: express.Request, res: express.Response, target: string) {
+    const result = await omnivox.requestWithoutChallenge(target, {
+        method: req.method,
+        body: Buffer.isBuffer(req.body) && req.body.length > 0 ? req.body : undefined,
+        contentType: req.get('Content-Type'),
+    });
+
+    res.status(result.status);
+    res.set('Content-Type', result.contentType);
+    if (result.contentDisposition) res.set('Content-Disposition', result.contentDisposition);
+    if (result.contentLength !== undefined) res.set('Content-Length', String(result.contentLength));
+
+    try {
+        await pipeline(result.body, res);
+    } catch (err: any) {
+        console.warn('[Proxy] Transfer aborted:', err?.message);
+    }
+}
 
 export default router;

@@ -4,7 +4,7 @@ import { omnivoxConfig } from '../config';
 import { OmnivoxMoblError } from '../OmnivoxMoblError';
 import { OmnivoxSessionExpiredError } from '../OmnivoxSessionExpiredError';
 import { dataDir } from '@common/dataDir';
-import { fetchDownload } from './download';
+import { DirectRequestInit, DirectResponse, DownloadSession, fetchWithoutChallenge, fetchDownload } from './download';
 import { DownloadResult, FrameHandle, HealthStatus, ProxyRequestInit, ProxyResponse } from './types';
 
 export interface OmnivoxClientOptions {
@@ -214,14 +214,24 @@ export default class OmnivoxClient {
 
     /** Fetch a file from Node with the browser's session. The body is streamed, never buffered. */
     async download(url: string): Promise<DownloadResult> {
+        return fetchDownload(url, await this.downloadSession());
+    }
+
+    /** Request a path from Node without the challenge, and return whatever Omnivox answers. Used by the /Mobl proxy route. */
+    async requestWithoutChallenge(path: string, init: DirectRequestInit): Promise<DirectResponse> {
+        await this.assertLoggedIn();
+        return fetchWithoutChallenge(new URL(omnivoxConfig.DefaultPage).origin + path, await this.downloadSession(), init);
+    }
+
+    private async downloadSession(): Promise<DownloadSession> {
         await this.ensureReady();
         const browser = this.requireBrowser();
 
-        return fetchDownload(url, {
+        return {
             cookies: await browser.cookies(),
             userAgent: browser.userAgent,
             referer: omnivoxConfig.DefaultPage,
-        });
+        };
     }
 
     /** Load a page in a hidden iframe on the main page. Caller must dispose the handle. */

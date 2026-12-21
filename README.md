@@ -100,6 +100,8 @@ curl -X POST http://localhost:3000/Mobl/LeaEtudiant/GetNotesDetailModel \
 
 On the proxy, send the access key in a header. The proxy forwards the whole URL to Omnivox, so a `?key=` parameter would reach Omnivox too.
 
+To download files and images, add the header `X-Mcp-Direct-Request: true`. The request is sent without Omnivox's challenge and the response is streamed as is. Do not use it for the JSON endpoints: they need the challenge, and without it can answer `200` with no data.
+
 Pair it with the endpoint notes in [`docs/`](docs/) and you have the whole mobile API at your fingertips. Status codes and the Omnivox response envelope are in [Omnivox API](https://github.com/Beat-YT/omnivox-mcp/wiki/Omnivox-API).
 
 ### In your own projects
