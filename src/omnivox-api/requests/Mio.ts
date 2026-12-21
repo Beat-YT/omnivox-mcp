@@ -143,13 +143,19 @@ export function AjoutCategorie(nomCategorie: string) {
     ).then(r => !!r);
 }
 
-export function GetMioAttachment(messageId: string, attachmentId: string): Promise<DownloadResult> {
+export async function GetMioAttachment(messageId: string, attachmentId: string): Promise<DownloadResult> {
     const baseUrl = new URL(omnivoxConfig.DefaultPage).origin;
-    // GetAttachement is case-sensitive and wants uppercase GUIDs, while GetMessage returns IDFichierAttachement in lowercase
-    const qs = new URLSearchParams({
-        IdMessage: messageId.toUpperCase(),
-        IdAttachement: attachmentId.toUpperCase(),
-    });
+    const fetchAs = (id: string) => {
+        const qs = new URLSearchParams({ IdMessage: messageId, IdAttachement: id });
+        return omnivox.download(`${baseUrl}/Mobl/Mio/GetAttachement?${qs.toString()}`);
+    };
 
-    return omnivox.download(`${baseUrl}/Mobl/Mio/GetAttachement?${qs.toString()}`);
+    // GetAttachement answers 404 unless the attachment GUID has the case it is stored in: uppercase for a file
+    // sent from the web portal, lowercase for one sent from the mobile app. GetMessage returns lowercase for
+    // both, so try both, the web form first since most files come from there.
+    try {
+        return await fetchAs(attachmentId.toUpperCase());
+    } catch {
+        return await fetchAs(attachmentId.toLowerCase());
+    }
 }

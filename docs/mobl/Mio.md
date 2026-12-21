@@ -149,7 +149,7 @@ IdMessage    string     message GUID, case-insensitive
 MioMessage    object     one `ListeMessages[]` item from `GetLatestMessages`, with `Message` (full HTML) and `ListeDestinataires` populated
 ```
 
-`Attachements` is `null` rather than `[]` when the message has none. Does not mark the message as read. An unknown ID still returns the envelope with an empty `MioMessage` (`Id`, `Sujet`, `Message` and `OIDEnvoyeur` are `null`, `TimestampDateEnvoi` is `0`), not an error.
+`Attachements` is `null` rather than `[]` when the message has none. Its items carry `IDMessage: null` and a lowercase `IDFichierAttachement`, where `GetLatestMessages` returns `IDMessage` filled in and `IDFichierAttachement` in its stored case (see `GetAttachement`). Does not mark the message as read. An unknown ID still returns the envelope with an empty `MioMessage` (`Id`, `Sujet`, `Message` and `OIDEnvoyeur` are `null`, `TimestampDateEnvoi` is `0`), not an error.
 
 ---
 
@@ -334,6 +334,8 @@ IdAttachement    string     attachment GUID
 ```
 
 **Response:** binary file.
+
+`IdAttachement` is case-sensitive: it has to be the GUID in the case `GetLatestMessages` returns for `IDFichierAttachement`, and the other case answers `404`. That case is uppercase for a file attached from the web portal and lowercase for a file attached from the mobile app (observed). `GetMessage` returns the GUID in lowercase for both. `IdMessage` is accepted in either case.
 
 ---
 
