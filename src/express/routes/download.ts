@@ -3,6 +3,7 @@ import { pipeline } from 'stream/promises';
 import { consumeWebToken } from 'src/security/omniWebToken';
 import { GetDocumentFichier, GetEnonceTravailFichier, GetDepotTravailFichier, GetCopieCorrigeTravailFichier } from '@api/LeaDownload';
 import { GetMioAttachment } from '@api/Mio';
+import { GetContenuDocument } from '@api/DocMessageCollege';
 import { DownloadResult } from 'src/omnivox-api/puppet';
 import { GetCvirNotesPdf } from 'src/omnivox-api/requests/CvirNotes';
 import { GetGrchProgressionChartPdf } from 'src/omnivox-api/requests/GRChart';
@@ -75,6 +76,23 @@ router.get('/download/mio-attachment', async (req, res) => {
 
     const { messageId, attachmentId } = dataToken;
     await serveFile(res, () => GetMioAttachment(messageId, attachmentId));
+});
+
+router.get('/download/college-document', async (req, res) => {
+    const token = typeof req.query.token === 'string' ? req.query.token : null;
+    if (!token) {
+        res.status(400).send('Error: Missing token query parameter');
+        return;
+    }
+
+    const dataToken = consumeWebToken(token);
+    if (!dataToken || dataToken.type !== 'college-document') {
+        res.status(401).send('Error: Invalid or expired token. Please re-use the college document download tool to get a new link.');
+        return;
+    }
+
+    const { documentId, extension, fileName, documentType } = dataToken;
+    await serveFile(res, () => GetContenuDocument(documentId, extension, fileName, documentType));
 });
 
 router.get('/download/gradespdf', async (req, res) => {

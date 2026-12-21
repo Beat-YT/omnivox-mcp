@@ -4,7 +4,7 @@ import { isRealInt, toDisplayDate } from '@common/transformHelpers';
 type Envelope = Partial<ResponseEnvelope> & { CodeAcces?: string };
 
 const naviguerMessages: Record<string, string> = {
-    'ErrorPage.DocumentCollegeBlock': 'Omnivox is blocked until the student opens a mandatory college document in Omnivox (Mes documents). Call get-college-documents to name the document, tell the student to open it in Omnivox, then retry.',
+    'ErrorPage.DocumentCollegeBlock': 'Omnivox is blocked until a mandatory college document is opened. Call get-college-documents to find it, then name it to the student and ask if they want it opened. With their approval, open it with download-college-document and tell them what it says, then retry.',
     'ErrorPage.SondageVoteBlock': 'Omnivox is blocked until the student answers a mandatory survey or vote in Omnivox. Tell the student to answer it in Omnivox, then retry.',
     'ErrorPage.ModuleNonAccessible': 'This Omnivox module is not accessible for this account.',
 };

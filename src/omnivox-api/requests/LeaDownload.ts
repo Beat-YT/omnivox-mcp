@@ -1,7 +1,7 @@
 import { omnivox, DownloadResult } from "../puppet";
 import { omnivoxConfig } from "../config";
 
-function getOmnivoxBaseUrl(): string {
+export function getOmnivoxBaseUrl(): string {
     const defaultPage = omnivoxConfig.DefaultPage;
 
     try {

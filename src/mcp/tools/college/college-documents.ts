@@ -9,7 +9,12 @@ const input = z.object({});
 mcpServer.registerTool('get-college-documents',
     {
         title: 'Get College Documents',
-        description: 'List the official documents the college has sent to the student (admission letters, enrollment confirmations, notices, acknowledgments). Read-only: a mandatory document that has not been opened blocks every Lea tool until the student opens it in Omnivox themselves, and opening it is recorded on the student file, so this tool only names the document. Use it when another tool reports a mandatory college document block.',
+        description: [
+            'Lists the official documents the college has sent to the student (admission letters, enrollment confirmations, notices, acknowledgments), with the title, description, dates, and whether each one is unread or mandatory.',
+            'Listing does not open anything and is always safe.',
+            'Use for: checking whether the college sent something new, finding a letter, and identifying the document behind a mandatory college document block.',
+            'Do not use for: the content of a document (use download-college-document), course documents (use get-course-documents), college news (use get-college-news), or forms to fill in (use get-online-forms).',
+        ].join(' '),
         inputSchema: input,
         annotations: {
             readOnlyHint: true,
@@ -36,7 +41,7 @@ mcpServer.registerTool('get-college-documents',
 
         if (blocking.length) {
             lines.push(
-                'Omnivox blocks Lea until the student opens these in Omnivox (Mes documents). Opening is recorded on the student file, so the student has to do it themselves:',
+                'Omnivox blocks Lea until these are opened:',
                 ...blocking.map(d => `- ${d.Titre.trim()}`),
                 '',
             );
@@ -53,7 +58,7 @@ mcpServer.registerTool('get-college-documents',
                 { type: 'text', text: lines.join('\n') },
                 {
                     type: 'text',
-                    text: 'Note for the assistant: opening a college document is recorded on the student file and often counts as a legally binding acknowledgment (contracts, admission conditions, mandatory notices). Never open one on the student\'s behalf, and do not use a service link, Lea web or any other route to work around a document block. The student must open it themselves in Omnivox.',
+                    text: 'Opening an unread college document is recorded on the student\'s file and can count as an acknowledgment. Open one only with the student\'s approval, never to clear a Lea block.',
                     annotations: { audience: ['assistant'] },
                 } as any,
             ],
