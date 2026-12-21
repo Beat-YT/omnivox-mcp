@@ -8,7 +8,7 @@ Under the hood, it runs a persistent Puppeteer browser logged into your Omnivox 
 
 ### Core Features
 
-- **An MCP server**: 35+ tools covering all of LEA, MIO messaging, schedule, calendar, documents, assignments, and college news.
+- **An MCP server**: 35+ tools covering all of LEA, MIO messaging, schedule, calendar, documents, assignments, transcript, progression chart, and college news.
 - **An OpenAPI tools gateway**: every MCP tool doubled as a plain HTTP endpoint, with a live catalog and a full OpenAPI 3.1 spec at `GET /openapi.json`. Virtually any assistant or agent framework that supports JSON-described tools can use it.
 - **A raw Omnivox proxy**: `/Mobl/` passes any request straight through the authenticated session, for direct access to JSON data from the Mobile API directly.
 - **A research effort**: the mobile API this all sits on is undocumented, so we document it ourselves as we reverse-engineer it. The growing field notes live in [`docs/`](docs/).
@@ -86,7 +86,7 @@ No MCP? No problem. The gateway exposes the same tools as plain HTTP endpoints. 
 
 ### Web-only services (opt-in)
 
-Some parts of Omnivox are web pages with no API behind them: the transcript, the progression chart, lockers, advisor appointments, and more. To let an assistant open them, set `ENABLE_EXTERNAL_SERVICE_LINKS=true`. The `get-service-link` tool then returns pre-authenticated links to those pages. It's off by default because each link logs into your full Omnivox account. See [Tools](https://github.com/Beat-YT/omnivox-mcp/wiki/Tools#web-only-services) in the wiki.
+Some parts of Omnivox are web pages with no API behind them: lockers, advisor appointments, tax slips, print credits, and more. To let an assistant open them, set `ENABLE_EXTERNAL_SERVICE_LINKS=true`. The `get-service-link` tool then returns pre-authenticated links to those pages. It's off by default because each link logs into your full Omnivox account. See [Tools](https://github.com/Beat-YT/omnivox-mcp/wiki/Tools#web-only-services) in the wiki.
 
 ### Straight to Omnivox (the proxy)
 

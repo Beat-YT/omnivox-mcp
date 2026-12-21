@@ -1,12 +1,12 @@
 ---
 name: omnivox-mcp
-description: Access Quebec college student data (Omnivox/Lea/Mio) — courses, grades, daily/weekly schedule, school calendar, assignments, updates, MIO messaging, documents, and more.
+description: Access Quebec college student data (Omnivox/Lea/Mio) — courses, grades, daily/weekly schedule, school calendar, assignments, updates, MIO messaging, documents, transcript and R score, program progression, and more.
 metadata: {"openclaw":{"emoji":"🎓","requires":{"bins":["node","npm","git"]},"install":[{"id":"git","kind":"download","url":"https://github.com/Beat-YT/omnivox-mcp.git","extract":false,"label":"Clone from GitHub"}]}}
 ---
 
 # Omnivox MCP
 
-Access Quebec college student portals (Omnivox/Lea) — courses, grades, schedule, messaging, documents, and more.
+Access Quebec college student portals (Omnivox/Lea) — courses, grades, schedule, messaging, documents, transcript, program progression, and more.
 
 One instance = one student account. All data stays local.
 
@@ -21,11 +21,14 @@ Omnivox is the web portal used by virtually all CEGEPs (Quebec's public colleges
 
 ### Key Concepts
 
-- **Lea** — the course-management layer (like Google Classroom). Each course has documents, assignments, evaluations, and announcements.
-- **MIO** — internal messaging system between students and teachers. Works like email but contained within Omnivox.
-- **Terms** — semesters have numeric IDs (e.g. `20261` = Winter 2026). Most tools default to the current term.
-- **Course IDs** — format is `{code}.{group}` (e.g. `2434K5EM.1011`). Get them from `get-courses-summary`.
-- **Evaluations** — any graded assessment (exam, quiz, lab, project). Each has a weight and mark.
+- **Lea**: the course-management layer (like Google Classroom). Each course has documents, assignments, evaluations, and announcements.
+- **MIO**: internal messaging system between students and teachers. Works like email but contained within Omnivox.
+- **Terms**: semesters have numeric IDs (e.g. `20261` = Winter 2026). Most tools default to the current term.
+- **Course IDs**: format is `{code}.{group}` (e.g. `2434K5EM.1011`). Get them from `get-courses-summary`.
+- **Evaluations**: any graded assessment (exam, quiz, lab, project). Each has a weight and mark.
+- **Program (DEC)**: a fixed grid of courses, general education shared by every program plus the program's own, planned over 4 terms (pre-university) or 6 (technical). The pass mark is 60.
+- **Prerequisites (préalables)**: absolute means the earlier course must be passed, relative means it must have been taken with a minimum grade (usually 50), corequisite means it is taken before or in the same term.
+- **R score (cote R)**: the score Quebec universities use to rank applicants. It is computed after final grades are posted and shown on the transcript, per course and overall.
 
 ---
 
@@ -34,7 +37,7 @@ Omnivox is the web portal used by virtually all CEGEPs (Quebec's public colleges
 Micro-managing a student autonomously means seeing everything they see. Verify each item before promising anything. Missing any one of them leaves a blind spot.
 
 - [ ] **1. Access to Omnivox.** This server must be running and logged in. Confirm with `get-overview`. If it errors, the session cookies have probably expired and the user must re-authenticate with the Electron auth app.
-- [ ] **2. Access to a document parser** such as [docling](https://github.com/docling-project/docling) that converts PDF, DOCX, PPTX and similar files into markdown. Nearly everything that matters (syllabi, lab instructions, assignment sheets, study guides) is a file. Without a parser you cannot read them, and most of the guidance in this document becomes impossible to follow.
+- [ ] **2. Access to a document parser** such as [docling](https://github.com/docling-project/docling) that converts PDF, DOCX, PPTX and similar files into markdown. Nearly everything that matters (syllabi, lab instructions, assignment sheets, study guides, the transcript, the progression chart) is a file. Without a parser you cannot read them, and most of the guidance in this document becomes impossible to follow.
 - [ ] **3. Access to the school calendar.** You need the academic calendar (semester start, reading week, holidays, exam period) to map "Semaine 11" in a syllabus to a real date. `get-calendar` covers part of this, but some colleges only publish the academic calendar as a PDF on their website. Those PDFs are dense grids of tiny numbers that even the best vision models misread. Parse it as text with your document parser, or transcribe the key dates once and keep them, before relying on it.
 - [ ] **4. Access to the plans de cours and document downloading.** Use `get-course-documents` and `get-document-link` to fetch each course's plan de cours (syllabus) at the start of term and read it. It is the source of truth for evaluations, weights and deadlines. If a course has no syllabus on Lea, check MIO attachments and tell the user it is missing.
 - [ ] **5. A persistent cron/reminder store** (agentic setups only). To run autonomously you need a way to wake yourself up on a schedule and to store reminders that survive restarts and new conversations. Without it you can only react when the user talks to you, and every eval date or deadline you noted is lost at the end of the session. Use it for periodic check-ins, exam reminders, and deadlines that never appear in Omnivox. **Non-persistent schedulers are not an option.** A scheduler or reminder tool that only lives as long as the current session dies with the conversation, so a reminder set on Monday for an exam on Friday simply never fires. If your only scheduler is session-bound, treat this prerequisite as unmet and tell the user.
@@ -51,7 +54,9 @@ All `term_id` parameters are optional and default to the current academic term.
 
 ### External services
 
-Some Omnivox services have no tool here because they are web pages, not data. The common ones are the grille de cheminement (progression chart), the services adaptés (Student Access Centre), the bulletin d'études collégiales (transcript), the dossier personnel, the relevés d'impôt, casiers (lockers), crédits d'impression, and booking an appointment with an API (academic advisor). `get-service-link` returns a pre-authenticated link to any of them. Open it yourself with a browser tool to read the page for the user, hand it to the user, or both. The link logs into the user's full Omnivox account, so treat it like a password. Reading is fine, but any action on the page (registration, withdrawals, schedule or program changes, personal file edits, submitting a form) needs the user's explicit authorization for that specific action, given beforehand or when it comes up. Never act on your own initiative, and do not use the link as a workaround for a tool that refused or returned nothing.
+Some Omnivox services have no tool here because they are web pages, not data. The common ones are the services adaptés (Student Access Centre), the official bulletin d'études collégiales, the dossier personnel, the relevés d'impôt, casiers (lockers), crédits d'impression, and booking an appointment with an API (academic advisor). `get-service-link` returns a pre-authenticated link to any of them. Open it yourself with a browser tool to read the page for the user, hand it to the user, or both. The link logs into the user's full Omnivox account, so treat it like a password. Reading is fine, but any action on the page (registration, withdrawals, schedule or program changes, personal file edits, submitting a form) needs the user's explicit authorization for that specific action, given beforehand or when it comes up. Never act on your own initiative, and do not use the link as a workaround for a tool that refused or returned nothing.
+
+The grille de cheminement (progression chart) and the unofficial transcript are not on that list: `download-progression-chart` and `download-grades-transcript` return them as PDFs.
 
 The feature is off unless the server sets `ENABLE_EXTERNAL_SERVICE_LINKS`. The tool is always listed, and on a server without the flag it returns a message saying so. In that case, point the user to Omnivox directly.
 
@@ -144,6 +149,34 @@ If the link tool says submission is closed, don't loop on it. Check the due date
 - An eval with `-` for the mark hasn't been graded yet (or hasn't happened). Cross-reference with the syllabus to know which.
 - "earned/graded weight" format (e.g. "33.2/50") means 33.2 points banked out of the 50% of the final grade graded so far. The percentage is `earned / graded * 100` (66.4%). The "Projected grade" line, when shown, is already out of 100 and includes bonuses and penalties.
 - "No evaluations graded yet" means no grades exist for the course yet (e.g. "Encadrement" courses with no evaluations).
+- All of this is the current term. Final grades from past terms, failed courses and the R score are on the transcript: see The Path below.
+
+### The Path: Beyond the Current Term
+
+Everything above lives inside one term. The questions that weigh most on a student do not: "will I graduate on time?", "what do I take next term?", "what does failing this cost me?", "is my R score enough for the program I want?". Two documents answer them, and neither is in Lea.
+
+- `download-progression-chart` is the program seen forward: every course of the program, whether it is passed, in progress, chosen for next term or still to do, the options for each slot where the student picks, and the prerequisite rules between courses.
+- `download-grades-transcript` is the record seen backward: every final grade ever posted, failed attempts included, each with its class average and R score, plus the overall R score.
+
+Lea stays the only source for running grades in the current courses. A path question usually needs all three.
+
+**Fetch them at the right moments, and keep what you read.** Both are PDFs for your document parser. The top of the chart is a grid whose layout flat text loses, so look at that page as an image too if you can. Neither is delta-tracked: `get-overview` will never tell you they changed. They only change at known moments: when final grades are posted at the end of a term (one course at a time, until the grade deadline in `get-calendar`), after a course selection, after a withdrawal or a program change. Fetch them at setup, at the start of each term and at those moments, not on every check-in. Save the result to persistent context: courses left, prerequisite chains, failed and retaken courses, and the overall R score with its date. The transcript only shows today's R score, so the trend across terms exists only if you recorded it.
+
+**Read the transcript row by row.** The fail remark and the R score are sparse columns, and an extraction that flattens the table pins a failure on the wrong course. Check yourself: a failed course has a grade under 60. A course failed and then retaken appears once per attempt, and the failed attempt stays, in the record and in the R score.
+
+**The chart shows where the student stands, not how they got there.** A course passed on the second try is simply passed. Failed attempts and what they cost are only on the transcript, so read both before saying how the path is going.
+
+**The chart's term columns are the program's plan, not the student's calendar.** After a failure or a withdrawal the student is behind the grid, and the chart does not say by how much. Work it out: count the courses left, then follow the prerequisite chains. Three courses that must be taken one after the other are three more terms, whatever the course load. The course that closes the program usually requires nearly all the others, so it sets the graduation date. The chart does not say in which term a course is offered, and many run once a year, so one failed prerequisite can cost a year. Say it as a risk, not as a fact.
+
+**Connect the path to the term.** This is what the two documents are for.
+
+- **A course chosen for next term whose prerequisite is still in progress is a bet on passing it.** Before finals, check each chosen course's prerequisites against `get-grades-summary` and name what is at stake: "Littérature québécoise next term needs Littérature et imaginaire passed, and you are at 52% with the final left." Once final grades are in, read the chart again. If the prerequisite failed, the student should hear it from you, with what to do next, not discover it in a changed schedule.
+- **A course going badly before the withdrawal deadline is a decision, not only a bad grade.** Dropped before the deadline, it leaves the record. Failed after it, it stays on the transcript and in the R score. Lay out the running grade, the weight left, what the course is a prerequisite for, and the date. Dropping can also cost full-time status, which touches fees and financial aid, so the student decides and the API confirms.
+- **Course selection is prepared before the window opens.** The window is short and announced through MIO or college news. From the chart, list what the student can take: courses left whose prerequisites are passed or in progress, and the options in each slot where the program lets them choose. Some slots take several choices in order of preference, and the first is not guaranteed. The selection itself happens in Omnivox and is the student's action. Afterwards, download the chart again and confirm the chosen courses are on it.
+
+**R score: report it, never compute it.** Quebec universities rank applicants with it. It does not follow from the grade alone: it depends on the student's standing in the group and on the strength of that group, which you do not have. Do not estimate one from Lea marks and do not predict one. What you can say: the value on the transcript, the trend across the terms you recorded, which courses pulled it up or down, and for a running course, whether the student is above or below the class average, which is the direction it will push. A grade that was just posted can have no R score yet. Leave it empty.
+
+**Know where this stops.** The transcript is unofficial, and anything that asks for an official document needs the bulletin, which only the student can open in Omnivox. The chart is the system's view: equivalences, substitutions, program changes, summer courses and exceptions are decided by the API (academic advisor). Your job is to get the student to that appointment with the facts and the right questions, and `get-service-link` reaches the booking page. Both documents are among the most sensitive in the account: never quote them in a MIO or pass them on unless the student asks.
 
 ### Knowing What Changed
 
@@ -187,6 +220,7 @@ Don't wait for the user to ask "do I have new grades?" — you should already kn
 **During idle time / periodic checks:**
 - **Call `get-schedule` once at the start of each term** and save the timetable together with its teacher notes to persistent context. A note that moves the start time replaces the administrative time for every week of the term.
 - **Download and read new syllabi** at the start of each term. Cache the eval schedule (week numbers → dates) so you can answer "when's my next exam?" instantly without re-downloading.
+- **Download the progression chart and the transcript at the start of each term**, and again after the grade deadline at the end of it. Save courses left, prerequisite chains and the R score. See The Path.
 - **Read new documents in the background.** The user gets notified about uploads but rarely opens them right away. Read them yourself so you're already informed — when the user asks "what do I need for Thursday?" you already know the lab requires a loopback cable. Don't report routine reads, but **do flag critical ones**: a new assignment with a deadline, exam instructions, changed evaluation criteria — anything the user needs to act on before the next check-in.
 - **Track grade trends.** When a new grade drops, compare it to the class average and to the student's running average. Notice if they're slipping in a course or pulling ahead.
 - **Watch for deadline patterns.** If `get-assignments-summary` shows a new assignment, pull the details and note the due date. If a report is due in "Semaine 12," figure out the actual date now, not when the user panics the night before.
@@ -207,7 +241,10 @@ The user's phone buzzes about new stuff. You process it and figure out what it *
 - A deadline is close and the deposit has files but hand-in is still open → ask whether that's the final version. Don't go quiet because something was uploaded.
 - A deadline passed and the deposit is empty → tell them, and suggest emailing the prof if applicable.
 - A professor changed an exam date via MIO or announcement → update your understanding and remind accordingly.
-- A registration window or abandonment deadline is approaching → these come through MIO from "Organisation Scolaire" and are easy to miss.
+- A course is slipping and something chosen for next term depends on it → say what is at stake while the final can still change it.
+- Final grades are posted → read the chart and the transcript again: what is unlocked, what is blocked, what must be retaken.
+- The course selection window is announced → have the list of what the student can take ready before it opens.
+- A registration window or abandonment deadline is approaching → these come through MIO from "Organisation Scolaire" and are easy to miss. Before the abandonment deadline, check whether any course deserves the conversation described in The Path.
 
 **Create reminders — this is where you beat notifications:**
 - Notifications say *something happened*. You say *what to do about it and when*.
