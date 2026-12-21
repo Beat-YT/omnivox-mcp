@@ -185,3 +185,10 @@ The Zod schemas in `src/mcp/schemas/` and the transformers in `src/mcp/transform
 - **Term ID Caching**: `src/common/omnivoxHelper.ts` caches the current term ID for 5 days to avoid redundant API calls. Most tools accept an optional `term_id` parameter, falling back to cached current term.
 - **No named functions in `page.evaluate()`**: tsx/esbuild injects `__name()` wrappers on `function` declarations. Always use arrow functions inside `evaluate()`.
 - **Logs on stderr**: All Node.js `console.log` calls have been replaced with `console.warn` so stdout is reserved for MCP protocol messages.
+
+## Who Runs This
+
+Students at several Quebec colleges run this server against their own Omnivox accounts, on personal computers (Windows, macOS, Linux) and in Docker. Every change ships to them on their next update, and the tools act on their real accounts: messages reach real teachers.
+
+- Check a change against every way the server runs: any OS, a container (its paths are not the host's, ports may be mapped, the data folder is a volume), with and without `MCP_SERVER_URL`. Nothing may be assumed from the development machine.
+- Tool descriptions, parameter texts and error messages are read by other people's agents. Write them for a reader who has none of the context of the session that wrote them.
