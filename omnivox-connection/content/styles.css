@@ -244,6 +244,46 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   box-shadow: 0 5px 0 var(--green-lip), 0 16px 34px rgba(69, 207, 163, 0.2);
 }
 
+.btn:disabled {
+  cursor: progress;
+  filter: saturate(0.6);
+  translate: none;
+}
+
+.btn-alt {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  font: 600 13.5px var(--sans);
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.btn-alt:hover {
+  color: var(--ink);
+}
+
+.status {
+  min-height: 1.5em;
+  margin: 14px 2px 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.status.ok {
+  color: var(--green);
+}
+
+.status.error {
+  color: #ff8a7a;
+}
+
 .note {
   margin: 24px 2px 0;
   font-size: 12.5px;

@@ -34,23 +34,25 @@ cd omnivox-mcp
 npm install
 ```
 
-**2. Get your `session.json`** (first time only, on a desktop with a UI)
-
-On Windows, download `omnivox-connection.exe` from the [releases page](https://github.com/Beat-YT/omnivox-mcp/releases/latest) and run it: one portable file, nothing to install. On macOS or Linux, run the same app from source with `cd omnivox-connection && npm install && npm start`.
-
-Log in through its window, save `session.json`, and place it in a folder named `data/` at the project root (or your `OMNIVOX_DATA_DIR`).
-
-**3. Start the server**
+**2. Start the server**
 
 ```bash
 npm start              # Express server on port 3000
 ```
 
-On first start, the server imports `session.json` and generates an access key in `data/accessKey.txt`. That key is your password to the whole thing, so treat it accordingly.
+On first start, the server generates an access key in `data/accessKey.txt` and waits for a session. That key is your password to the whole thing, so treat it accordingly.
+
+**3. Log in** (on a desktop with a UI)
+
+On Windows, download `omnivox-connection.exe` from the [releases page](https://github.com/Beat-YT/omnivox-mcp/releases/latest) and run it: one portable file, nothing to install. On macOS or Linux, run the same app from source with `cd omnivox-connection && npm install && npm start`.
+
+Log in through its window, then enter the server URL and the access key and click **Send to server** (pasting your MCP URL with `?key=` fills both). The server switches to the session right away: no file to copy, no restart. When the session expires, do the same again.
+
+If the desktop cannot reach the server, download `session.json` instead, place it in the `data/` folder (or your `OMNIVOX_DATA_DIR`) and restart the server.
 
 ### Docker
 
-Prefer containers? Put your `session.json` in a data folder, then copy the example compose file and set your data folder path:
+Prefer containers? Copy the example compose file, set your data folder path, start it, then log in with the connection app and send the session to the container's port 3000:
 
 ```bash
 cp docker-compose.example.yml docker-compose.yml
@@ -146,7 +148,7 @@ The short version: this behaves like a browser you left logged in on your own co
 ### What's stored, and where
 
 - **Session cookies and browser profile** — the data folder on your disk (`data/` in the project, gitignored), same as a logged-in browser. Nothing is sent anywhere else.
-- **`session.json`**: only until the server has imported it. It is deleted on the first start, and cookies are never kept as a JSON file after that.
+- **`session.json`**: only until the server has imported it. A session sent from the connection app is written there and installed the same way; the file is deleted once the browser is up, and cookies are never kept as a JSON file after that.
 - **Access key** — `data/accessKey.txt`, auto-generated, protects every endpoint the server exposes.
 - **No external servers, no telemetry.** Everything runs on your machine or your server; all traffic goes directly between you and Omnivox. The codebase is open — audit it.
 

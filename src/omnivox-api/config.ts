@@ -19,6 +19,14 @@ export class OmnivoxConfig {
     sessionCookies: any[] | null = null;
 
     constructor() {
+        this.load();
+    }
+
+    /**
+     * Reads config.json, after installing a pending session.json if there is one. Without either,
+     * the server starts logged out and waits for a session from the auth app.
+     */
+    load() {
         const session = readSession();
         if (session) {
             fs.mkdirSync(dataDir, { recursive: true });
@@ -27,14 +35,24 @@ export class OmnivoxConfig {
         }
 
         if (!fs.existsSync(configPath)) {
-            throw new Error(`No config.json in ${dataDir}. Log in with the auth app and place session.json there.`);
+            console.warn(`[Config] No session yet: log in with the auth app and send the session to this server, or place session.json in ${dataDir}`);
         }
 
-        const file = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
+        const file = fs.existsSync(configPath) ? JSON.parse(fs.readFileSync(configPath, 'utf-8')) : {};
         this.DefaultPage = decodeURIComponent(file.DefaultPage || '');
         this.Code = file.Code || '';
         this.IdAppareil = file.IdAppareil || crypto.randomBytes(20).toString('hex');
         this.Device = new DeviceConfig(file.Device);
+    }
+
+    /** Writes a session sent by the auth app as session.json, for load() and the next launch to install it */
+    saveSession(session: unknown) {
+        fs.mkdirSync(dataDir, { recursive: true });
+
+        // Renamed into place, so a crash mid-write never leaves a truncated session.json behind
+        const tempPath = `${sessionPath}.tmp`;
+        fs.writeFileSync(tempPath, JSON.stringify(session, null, 2), { mode: 0o600 });
+        fs.renameSync(tempPath, sessionPath);
     }
 
     get userAgent(): string {

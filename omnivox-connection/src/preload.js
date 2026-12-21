@@ -24,6 +24,7 @@ contextBridge.exposeInMainWorld('AuthData', {
         ipcRenderer.once('save-session-result', (event, success) => resolve(success));
         ipcRenderer.send('save-session');
     }),
+    sendSession: (server, key) => ipcRenderer.invoke('send-session', server, key),
     openSuperSecretTestMode: () => {
         ipcRenderer.send('open-test-mode');
     }

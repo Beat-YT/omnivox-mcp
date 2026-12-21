@@ -39,13 +39,28 @@
 
         <section class="panel">
             <h1>Session captured</h1>
-            <p class="lede">Download the session file and place it in your omnivox data folder (the <code>data/</code>
-                folder in the project, or your <code>OMNIVOX_DATA_DIR</code>)</p>
+            <p class="lede">Send it to your server: it switches to this session right away, no file to copy and no
+                restart. Your MCP URL with <code>?key=</code> works too, the key is read from it.</p>
 
-            <button type="button" class="btn" id="download">Download session.json</button>
+            <form id="send-form" autocomplete="off">
+                <div class="field">
+                    <label for="server">Server URL</label>
+                    <input type="text" id="server" placeholder="http://localhost:3000" spellcheck="false" required />
+                </div>
 
-            <p class="note">Keep this file private. It holds your Omnivox session, so anyone who has it can use
-                your account. Do not share it or commit it.</p>
+                <div class="field">
+                    <label for="key">Access key</label>
+                    <input type="password" id="key" placeholder="accessKey.txt" spellcheck="false" />
+                </div>
+
+                <button type="submit" class="btn" id="send">Send to server</button>
+                <p class="status" id="status" role="status"></p>
+            </form>
+
+            <button type="button" class="btn-alt" id="download">Or download session.json for the data folder</button>
+
+            <p class="note">Keep this session private: anyone who has it can use your Omnivox account. Do not share
+                session.json or commit it.</p>
         </section>
     </main>
 

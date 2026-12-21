@@ -29,6 +29,7 @@ export default class OmnivoxClient {
     private browser: BrowserManager | null = null;
     private starting: Promise<void> | null = null;
     private startError: Error | null = null;
+    private installing: Promise<HealthStatus> | null = null;
 
     private idleTimer: ReturnType<typeof setTimeout> | null = null;
     private refreshTimer: ReturnType<typeof setInterval> | null = null;
@@ -54,7 +55,10 @@ export default class OmnivoxClient {
             this.browser = browser;
             this.startError = null;
 
-            this.verifyNativeAppVersion();
+            // Not awaited, so it must not reject: logged out, it throws OmnivoxSessionExpiredError and would crash the process
+            this.verifyNativeAppVersion().catch((err) => {
+                console.warn('[Omnivox] Could not check the native app version:', err.message);
+            });
             this.scheduleRefresh();
             this.touch();
         })();
@@ -70,6 +74,31 @@ export default class OmnivoxClient {
         this.starting = null;
 
         await browser?.destroy();
+    }
+
+    /**
+     * Switches to a new session without restarting the server: closes the browser, saves the
+     * session as session.json and relaunches, which installs it like one found at startup. If the
+     * launch fails, session.json stays and the next request retries it.
+     */
+    installSession(session: unknown): Promise<HealthStatus> {
+        if (this.installing) throw new SessionInstallInProgressError();
+
+        this.installing = (async () => {
+            // A launch in progress has to finish before its browser can be closed
+            await this.starting?.catch(() => { });
+            await this.stop();
+
+            omnivoxConfig.saveSession(session);
+            omnivoxConfig.load();
+
+            await this.start();
+            return this.health();
+        })().finally(() => {
+            this.installing = null;
+        });
+
+        return this.installing;
     }
 
     async health(): Promise<HealthStatus> {
@@ -248,6 +277,9 @@ export default class OmnivoxClient {
     }
 
     private async ensureReady(): Promise<void> {
+        // Requests that come in during a session switch wait for the new session
+        if (this.installing) await this.installing.catch(() => { });
+
         if (!this.starting) {
             console.warn(this.startError
                 ? '[Omnivox] Retrying browser launch after previous failure'
@@ -350,6 +382,13 @@ export default class OmnivoxClient {
         if (this.idleTimer) clearTimeout(this.idleTimer);
         this.refreshTimer = null;
         this.idleTimer = null;
+    }
+}
+
+export class SessionInstallInProgressError extends Error {
+    constructor() {
+        super('A session is already being installed, try again once it is done');
+        this.name = 'SessionInstallInProgressError';
     }
 }
 

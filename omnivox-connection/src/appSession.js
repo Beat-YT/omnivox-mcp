@@ -2,6 +2,7 @@ const omnivoxApp = require('../../shared/omnivoxApp.json');
 const { ipcMain, dialog, BrowserWindow } = require('electron');
 const crypto = require('crypto');
 const fs = require('fs');
+const { sendSession } = require('./sendSession');
 
 // "unspecified" has no Chrome name and is left out
 const SAME_SITE = { strict: 'Strict', lax: 'Lax', no_restriction: 'None' };
@@ -24,6 +25,8 @@ class AppSession {
             });
         });
 
+        ipcMain.handle('send-session', (event, server, key) => sendSession(this.sessionData(), server, key));
+
         ipcMain.addListener('open-test-mode', (event) => {
             const win = BrowserWindow.fromWebContents(event.sender);
             if (this.configuration.DefaultPage) {
@@ -42,16 +45,19 @@ class AppSession {
             return false;
         }
 
-        const sessionData = {
+        const content = JSON.stringify(this.sessionData(), null, 2);
+        fs.writeFileSync(filePath, content, 'utf8');
+
+        return true;
+    }
+
+    /** What session.json holds, and what is sent to the server */
+    sessionData() {
+        return {
             configuration: this.configuration,
             device: this.device,
             cookies: this.cookies,
         };
-
-        const content = JSON.stringify(sessionData, null, 2);
-        fs.writeFileSync(filePath, content, 'utf8');
-
-        return true;
     }
 
     // Electron names a cookie's expiry and sameSite differently from Chrome, which is what the server
