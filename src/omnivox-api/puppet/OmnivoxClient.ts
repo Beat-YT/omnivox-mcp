@@ -54,7 +54,10 @@ export default class OmnivoxClient {
             this.browser = browser;
             this.startError = null;
 
-            this.verifyNativeAppVersion();
+            this.verifyNativeAppVersion().catch((err) => {
+                console.warn('[Omnivox] Failed to verify native app version.', err?.message || err);
+            });
+
             this.scheduleRefresh();
             this.touch();
         })();
