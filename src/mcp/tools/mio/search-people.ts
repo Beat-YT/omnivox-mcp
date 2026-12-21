@@ -11,7 +11,7 @@ const input = z.object({
 mcpServer.registerTool('search-people',
     {
         title: 'Search People',
-        description: 'Search for people (students, teachers, employees) by name. Useful to find recipient IDs for sending MIO messages.',
+        description: 'Search for people (students, teachers, employees) by name. Useful to find recipient IDs for sending MIO messages. Do not use for: finding the student\'s own teachers (use get-teachers, a name search can return someone else with the same name).',
         inputSchema: input,
         outputSchema: PeopleSearchResponseSchema,
         annotations: {

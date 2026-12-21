@@ -14,7 +14,7 @@ const input = z.object({
 mcpServer.registerTool('get-grades-summary',
     {
         title: 'Get Grades Summary',
-        description: 'Retrieve a list of grades summaries for the user\'s courses in a given term or the current term.',
+        description: 'Grades for every course of a term in one call: points earned so far, class average, median and standard deviation, and new evaluations. The current grade is printed as points earned over the weight graded so far, both out of the final 100: 21.03/25 means 21.03 points banked on the 25% of the course graded to date (84%), not a mark out of 25. A projected grade, when shown, is out of 100 and includes bonuses and penalties. Once the teacher posts a final grade, it replaces both. Use get-course-evals for the evaluations of one course.',
         inputSchema: input,
         annotations: {
             readOnlyHint: true,

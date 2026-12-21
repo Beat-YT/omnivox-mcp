@@ -9,7 +9,7 @@ const MAX_BODY_LENGTH = 50000;
 
 const input = z.object({
     message_id: messageIdSchema.describe('ID of the message being replied to'),
-    message: z.string().describe('Reply body (plain text)'),
+    message: z.string().describe('Reply body. Line breaks are kept, and HTML formatting is accepted.'),
     subject: z.string().optional().describe('Subject line. Defaults to the original subject with a "Re:" prefix.'),
     quote_original: z.boolean().optional().default(true).describe('Include the quoted original under the reply.'),
     reply_all: z.boolean().optional().default(false).describe('Also send to the other recipients of the original.'),
@@ -18,7 +18,7 @@ const input = z.object({
 mcpServer.registerTool('reply-mio-message',
     {
         title: 'Reply to MIO Message',
-        description: "Reply to a MIO message. Sends to the original sender and links the thread. Never call it without the user's approval: show them the recipient, subject and body first.",
+        description: "Reply to a MIO message. Sends to the original sender and links the thread. There is no way to attach a file. Never call it without the user's approval: show them the recipient, subject and body first.",
         inputSchema: input,
         annotations: {
             readOnlyHint: false,

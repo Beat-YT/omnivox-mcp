@@ -11,7 +11,7 @@ const input = z.object({
 mcpServer.registerTool('search-mio-messages',
     {
         title: 'Search MIO Messages',
-        description: 'Search MIO messages by text.',
+        description: 'Full-text search of MIO messages. Results read like get-mio-messages, including the read-receipt count on sent messages. Returns at most 21 results, so narrow the query when a search comes back full.',
         inputSchema: input,
         annotations: {
             readOnlyHint: true,

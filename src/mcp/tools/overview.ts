@@ -28,7 +28,7 @@ const input = z.object({
 mcpServer.registerTool('get-overview',
     {
         title: 'Get Overview',
-        description: 'Dashboard of what\'s actionable right now: today\'s schedule, per-course new items (documents, announcements, assignments, grades) with delta tracking, new MIO messages, upcoming evals, notifications, and featured college news. Best starting point to see what needs attention.',
+        description: 'Dashboard of what\'s actionable right now: today\'s schedule, per-course new items (documents, announcements, assignments, grades) with delta tracking, new MIO messages, upcoming evals, notifications, and featured college news. Best starting point to see what needs attention. Notification counts are Omnivox\'s own and some do not clear when the item is opened: an online form stays listed until it closes.',
         inputSchema: input,
         annotations: {
             readOnlyHint: true,

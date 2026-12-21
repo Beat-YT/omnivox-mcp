@@ -13,7 +13,7 @@ const input = z.object({
 mcpServer.registerTool('get-mio-messages',
     {
         title: 'Get MIO Messages',
-        description: 'Retrieve MIO messages from a folder. Supports pagination via last_id.',
+        description: 'List the latest messages of a MIO folder with a preview of each. Listing does not mark anything as read. In the sent folder each message shows its recipients and a read-receipt count, which is how to check whether a message was read. Use read-mio-message for the full body and attachments.',
         inputSchema: input,
         annotations: {
             readOnlyHint: true,

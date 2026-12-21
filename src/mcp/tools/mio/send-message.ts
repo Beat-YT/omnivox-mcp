@@ -6,14 +6,14 @@ import { z } from "zod";
 const input = z.object({
     recipient_id: z.union([recipientIdSchema, z.array(recipientIdSchema)]).describe('Recipient ID(s) from get-teachers, get-course-people or search-people. Pass a single ID or an array of IDs to send to multiple people.'),
     subject: z.string().describe('Message subject line'),
-    message: z.string().describe('Message body (plain text)'),
+    message: z.string().describe('Message body. Line breaks are kept, and HTML formatting is accepted.'),
     hide_recipients: z.boolean().optional().default(false).describe('Hide recipients from each other (like BCC)'),
 });
 
 mcpServer.registerTool('send-mio-message',
     {
         title: 'Send MIO Message',
-        description: "Send a new MIO message to a real person. Never call it without the user's approval: show them the recipient, subject and body first.",
+        description: "Send a new MIO message to a real person. There is no way to attach a file. Never call it without the user's approval: show them the recipient, subject and body first.",
         inputSchema: input,
         annotations: {
             readOnlyHint: false,

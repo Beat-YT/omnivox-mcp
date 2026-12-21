@@ -25,7 +25,7 @@ const input = z.object({
 mcpServer.registerTool('get-assignment-detail',
     {
         title: 'Get Assignment Detail',
-        description: 'Full detail of one assignment: deadline, instructions, what is in the hand-in deposit, teacher documents and corrected copies, with the file IDs get-assignment-file-link needs. A file in the deposit means something was uploaded, not that the work is finished.',
+        description: 'Full detail of one assignment: deadline, instructions, what is in the hand-in deposit, teacher documents and corrected copies, with the file IDs get-assignment-file-link needs. A file in the deposit means something was uploaded, not that the work is finished. Opening the detail marks the assignment as viewed on Lea, so list with get-course-assignments first if you are only browsing.',
         inputSchema: input,
         annotations: {
             readOnlyHint: true,

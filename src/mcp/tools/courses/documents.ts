@@ -14,7 +14,7 @@ const input = z.object({
 mcpServer.registerTool('get-course-documents',
     {
         title: 'Get course documents',
-        description: 'Retrieve a list of documents for a specific course.',
+        description: 'List the documents a teacher posted for a course: title, publication date, category, description, file name and size or external link, and which ones are unread. Listing does not mark anything as read; get-document-link does. The course syllabus (plan de cours) is normally here.',
         inputSchema: input,
         annotations: {
             destructiveHint: false,

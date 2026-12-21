@@ -15,13 +15,14 @@ export const serviceCodeSchema = z.union([
     z.literal('Cnfq').describe('Attendance validation (fréquentation scolaire / recensement)'),
     z.literal('Insc').describe('Course registration (inscription), only active during registration windows'),
     z.literal('Mdhr').describe('Course schedule modification (modification d\'horaire)'),
-    z.literal('GrilleCheminement').describe('Program progression chart (grille de cheminement)'),
-    z.literal('Notb').describe('Grades transcript (bulletin d\'études collégiales)'),
+    z.literal('GrilleCheminement').describe('Program progression chart (grille de cheminement). To read it, use download-progression-chart'),
+    z.literal('Notb').describe('Grades transcript (bulletin d\'études collégiales). To read final grades and R score, use download-grades-transcript'),
     z.literal('ConsultationHoraireLocaux').describe('Room availability lookup (locaux)'),
     z.literal('SondagesVotes').describe('Surveys and votes (sondages et votes)'),
     z.literal('DesinscriptionsAbandons').describe('Course withdrawals and drops (désinscriptions et abandons)'),
     z.literal('DemandeCarteTarifReduit').describe('Reduced-fare transit card request (carte OPUS à tarif réduit)'),
-    z.literal('ChoixCours').describe('Course selection for next term (choix de cours)'),
+    z.literal('ChoixCours').describe('Course selection for next term (choix de cours). Submitting asks for the student\'s password'),
+    z.literal('MOBI_Intraflex').describe('Omnivox portal home page, for when the user only wants a logged-in Omnivox link'),
     z.string().describe('Any other service Id from the Omnivox service manifest'),
 ]).describe('Omnivox web-only service to open.');
 

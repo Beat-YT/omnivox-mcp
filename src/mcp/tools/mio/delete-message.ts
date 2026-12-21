@@ -10,7 +10,7 @@ const input = z.object({
 mcpServer.registerTool('delete-mio-message',
     {
         title: 'Delete MIO Message',
-        description: 'Move a MIO message to trash (not permanent). Use restore-mio-message to undo.',
+        description: 'Move one or more MIO messages to trash (not permanent). Use restore-mio-message to undo. Trashed messages stay listed in the trash folder.',
         inputSchema: input,
         annotations: {
             readOnlyHint: false,

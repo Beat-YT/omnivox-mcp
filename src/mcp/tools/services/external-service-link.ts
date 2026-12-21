@@ -33,7 +33,7 @@ function linkResult(url: string, msg: string) {
 mcpServer.registerTool('get-service-link',
     {
         title: 'Get Omnivox Service Link',
-        description: 'Get a pre-authenticated link to an Omnivox web-only service (lockers, transcript, progression chart, advisor appointments, ...). These services have no API here, so the link is how to reach them. Open it yourself to read the page for the user, or give it to the user. Any action on the page needs the user\'s explicit authorization for that specific action. It logs the browser into the user\'s full Omnivox account, so treat it like a password. Expires after 15 minutes.',
+        description: 'Get a pre-authenticated link to an Omnivox web-only service (lockers, advisor appointments, course selection, withdrawals, ...). These services have no API here, so the link is how to reach them. Open it yourself to read the page for the user, or give it to the user. Any action on the page needs the user\'s explicit authorization for that specific action. It logs the browser into the user\'s full Omnivox account, so treat it like a password. Request one only when you are about to open it. Expires after 15 minutes.',
         inputSchema: input,
         outputSchema: output,
         annotations: {

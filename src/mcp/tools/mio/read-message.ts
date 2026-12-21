@@ -12,7 +12,7 @@ const input = z.object({
 mcpServer.registerTool('read-mio-message',
     {
         title: 'Read MIO Message',
-        description: 'Retrieve and read the full content of a single MIO message by its ID, from any folder. Returns the complete message body as plain text.',
+        description: "Read one MIO message in full, from any folder: body as plain text (cut after 10,000 characters), attachments with the IDs get-mio-attachment-link needs, and the message it replies to. For a message the student sent, also gives each recipient's read receipt.",
         inputSchema: input,
         annotations: {
             readOnlyHint: true,

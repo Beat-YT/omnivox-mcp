@@ -14,7 +14,7 @@ const input = z.object({
 mcpServer.registerTool('get-teachers',
     {
         title: 'Get Teachers',
-        description: "Retrieve the student's teachers and their contact info for a given term or the current term.",
+        description: "List the student's teachers for a term with the courses each one teaches, department, office, phone, and the MIO ID to use as recipient_id in send-mio-message.",
         inputSchema: input,
         annotations: {
             readOnlyHint: true,
