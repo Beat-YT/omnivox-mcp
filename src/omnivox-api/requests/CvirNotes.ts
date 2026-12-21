@@ -3,7 +3,7 @@ import { BuildGradesUrl } from "./AutoLoginWeb";
 import { Readable } from 'node:stream';
 
 /**
- * So turns out omnivox doesnt expose final grades as api data, in the app it opens this webview.
+ * So turns out omnivox doesnt expose Cote-R data or final grades as api data, in the app it opens this webview.
  * And the models want this data, so instead the next best thing without scraping is just to get a pdf capture of the page.
  * 
  * @param lang The language of the transcript. ANG for English, FRA for French.

@@ -14,7 +14,7 @@ mcpServer.registerTool('download-grades-transcript',
     {
         title: 'Download Grades Transcript',
          description: [
-            "Downloads the student's Omnivox transcript ('Final grades and R score', relevé de notes) as a PDF.",
+            "Generates and downloads the student's Omnivox transcript ('Final grades and R score', relevé de notes) as a PDF.",
             'It lists every final grade posted to date, with class average, R score per course, credits and semester, plus the program and global R score (cote R).',
             'One row per attempt: a course failed and retaken appears twice, and the failed attempt stays.',
             'The fail remark and the R score are sparse columns, so keep the rows aligned when extracting the table: a failed course has a grade under 60.',
