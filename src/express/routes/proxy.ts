@@ -34,7 +34,7 @@ router.all('/Mobl/{*path}', ValidateAccessKey, express.raw({ type: '*/*', limit:
             return res.status(409).json({ error: err.message });
         }
 
-        if ('name' in err && err.name === 'XMLHttpRequest') {
+        if (err?.name === 'XMLHttpRequest') {
             // error is from omnivox js, cant know the status. the object is just generic Error. not an actual XMLHttpRequest object. so just send 502.
             return res.status(400).json({ 
                 error: "Received an http error from Omnivox. Please check your request content and path.",
@@ -43,7 +43,7 @@ router.all('/Mobl/{*path}', ValidateAccessKey, express.raw({ type: '*/*', limit:
         }
 
         console.error('[Proxy]', err);
-        res.status(502).json({ error: err.message || 'Proxy error' });
+        res.status(502).json({ error: err.message || 'Proxy error: ' + err });
     }
 });
 
