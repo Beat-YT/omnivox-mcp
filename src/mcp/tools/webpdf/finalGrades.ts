@@ -7,14 +7,14 @@ import { z } from "zod";
 import { omnivox } from "src/omnivox-api/puppet";
 
 const input = z.object({
-    lang: z.enum(['ANG', 'FRA']).default('ANG').describe('The language of the transcript. ANG for English, FRA for French.'),
+    lang: z.enum(['ANG', 'FRA']).default('ANG').describe('The language of the final grades PDF. ANG for English, FRA for French.'),
 });
 
 mcpServer.registerTool('download-grades-transcript',
     {
         title: 'Download Grades Transcript',
          description: [
-            "Generates and downloads the student's Omnivox transcript ('Final grades and R score', relevé de notes) as a PDF.",
+            "Generates and downloads the student's Omnivox final grades PDF ('Final grades and R score', relevé de notes).",
             'It lists every final grade posted to date, with class average, R score per course, credits and semester, plus the program and global R score (cote R).',
             'One row per attempt: a course failed and retaken appears twice, and the failed attempt stays.',
             'The fail remark and the R score are sparse columns, so keep the rows aligned when extracting the table: a failed course has a grade under 60.',

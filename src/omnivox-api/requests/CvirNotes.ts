@@ -6,8 +6,8 @@ import { Readable } from 'node:stream';
  * So turns out omnivox doesnt expose Cote-R data or final grades as api data, in the app it opens this webview.
  * And the models want this data, so instead the next best thing without scraping is just to get a pdf capture of the page.
  * 
- * @param lang The language of the transcript. ANG for English, FRA for French.
- * @returns Download result containing the pdf of the transcript.
+ * @param lang The language of the final grades PDF. ANG for English, FRA for French.
+ * @returns Download result containing the final grades PDF.
  */
 export async function GetCvirNotesPdf(lang: 'ANG' | 'FRA' = 'ANG'): Promise<DownloadResult> {
     await omnivox.assertLoggedIn();
