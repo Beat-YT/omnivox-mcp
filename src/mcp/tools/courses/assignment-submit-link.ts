@@ -28,7 +28,7 @@ mcpServer.registerTool('get-assignment-submit-link',
         inputSchema: input,
         outputSchema: output,
         annotations: {
-            readOnlyHint: true,
+            readOnlyHint: false,
             destructiveHint: false,
             idempotentHint: true,
         },
