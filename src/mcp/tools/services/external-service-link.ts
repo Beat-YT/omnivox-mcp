@@ -38,7 +38,7 @@ mcpServer.registerTool('get-service-link',
         outputSchema: output,
         annotations: {
             readOnlyHint: false,
-            destructiveHint: false,
+            destructiveHint: true,
             idempotentHint: false,
         },
     },
