@@ -152,16 +152,16 @@ Tools with delta tracking:
 - `get-mio-folders` — `unread_msg_count`, `total_msg_count` per folder
 - `get-overview` — `count` per service
 
-### What `readOnlyHint` Means Here
+### `readOnlyHint` Convention
 
-In this repo `readOnlyHint` is a sensitivity flag. The MCP definition ("the tool does not modify its environment") is deliberately left aside, because it makes no sense for this server: taken literally, no tool here is read-only, since Omnivox can log every request.
+`readOnlyHint` is a sensitivity flag in this repo. The MCP definition ("the tool does not modify its environment") is deliberately left aside: taken literally, no tool here is read-only, since Omnivox can log every request.
 
-A tool loses the hint only when what it does actually matters: other people see it to a real degree, or it gives access to the account. Every other tool keeps `readOnlyHint: true`, even when it leaves a trace.
+- A tool has `readOnlyHint: true` by default.
+- A tool gets `readOnlyHint: false` when what it does actually matters: other people see it to a real degree (sending a message), or it gives access to the account (a link that is already logged in).
+- A trace is no reason to drop the hint: a read marker, a read receipt, a consultation date, a log entry or a file written on the server all leave it in place.
+- A tool that gives access to the whole account also gets `destructiveHint: true`, since any action can follow from it.
 
-- **No hint**: tools that act on the account for the student (`send-mio-message`, `reply-mio-message`, and the other MIO tools that create, move, flag, delete or upload), `download-college-document` (opening an unread document is recorded on the student's file and can count as an acknowledgment), and the tools that return a link already logged into Omnivox (`get-service-link`, `get-assignment-submit-link`). `get-service-link` also has `destructiveHint: true`: its link logs the browser into the full account, where any action can be taken.
-- **Hint kept despite a trace**: `read-mio-message` (its optional `mark_read` sends a read receipt), `get-document-link` (marks the document as read), `get-assignment-detail` (records the consultation), and the delta-tracked tools (they write `deltaSnapshots.json`).
-
-Clients use the hint to decide which calls run without asking the student, and the OpenAPI document passes it on as `x-readOnly`, so a harness or a gateway can expose the hinted tools alone. Do not remove the hint from a tool because it writes a read marker or a log entry. A new tool gets `readOnlyHint: true` unless it belongs in the first group.
+Clients use the hint to decide which calls run without asking the student, and the OpenAPI document passes it on as `x-readOnly`, so a harness can offer the hinted tools alone. For a new tool, ask whether the student would want to be asked before it runs.
 
 ### Tool Output Conventions (recommended)
 
