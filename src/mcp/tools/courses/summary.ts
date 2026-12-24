@@ -1,5 +1,5 @@
 import { GetDefaultModel } from "@api/Lea";
-import { computeDelta, flattenSnapshot, itemDeltaText } from "@common/deltaTracker";
+import { changesBullet, computeDelta, flattenSnapshot, itemDeltaText } from "@common/deltaTracker";
 import { CourseItem } from "@schemas/courses";
 import { transformCoursesSummary } from "@transformers/courses/summary";
 import { termIdSchema } from "@common/validation";
@@ -69,7 +69,7 @@ function formatCourse(c: CourseItem, delta?: string) {
         lines.push(`- Unread: ${unread.join(', ')}`);
     }
 
-    lines.push(`- Changes: ${delta || '[no changes since last check]'}`);
+    lines.push(...changesBullet(delta));
     lines.push('');
     return lines.join('\n');
 }

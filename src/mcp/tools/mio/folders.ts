@@ -1,5 +1,5 @@
 import { GetListeFoldersModel } from "@api/Mio";
-import { computeDelta, flattenSnapshot, itemDeltaText } from "@common/deltaTracker";
+import { changesBullet, computeDelta, flattenSnapshot, itemDeltaText } from "@common/deltaTracker";
 import { Folder } from "@schemas/mio/folders.schema";
 import { transformMioFolders } from "@transformers/mio/folders";
 import { mcpServer } from "src/mcp/server";
@@ -43,7 +43,7 @@ function formatFolder(f: Folder, delta?: string) {
         `## ${f.label} (${f.type})`,
         `- Messages: ${f.unread_msg_count} unread / ${f.total_msg_count} total`,
         `- ID: ${f.id}`,
-        `- Changes: ${delta || '[no changes since last check]'}`,
+        ...changesBullet(delta),
         '',
     ].join('\n');
 }

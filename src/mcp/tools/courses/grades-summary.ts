@@ -1,5 +1,5 @@
 import { GetNotesSommaireModel } from "@api/Lea";
-import { computeDelta, flattenSnapshot, itemDeltaText } from "@common/deltaTracker";
+import { changesBullet, computeDelta, flattenSnapshot, itemDeltaText } from "@common/deltaTracker";
 import { getDefaultTermId } from "@common/omnivoxHelper";
 import { isRealInt } from "@common/transformHelpers";
 import { termIdSchema } from "@common/validation";
@@ -78,7 +78,7 @@ function formatGrade(c: NotesSommaireModel.ListeInfosNote, delta?: string) {
         lines.push(`- New evals: ${c.NouveauEvals}`);
     }
 
-    lines.push(`- Changes: ${delta || '[no changes since last check]'}`);
+    lines.push(...changesBullet(delta));
     lines.push('');
 
     return lines.join('\n');

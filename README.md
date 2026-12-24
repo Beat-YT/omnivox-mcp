@@ -78,7 +78,7 @@ For the API surface itself, the server is self-documenting: `GET /tools` and `GE
 
 Connect your MCP client to `http://localhost:3000/mcp?key=YOUR_KEY` via Streamable HTTP transport. That's it — the assistant gets every tool and you can ask about grades, schedules, assignments, or messages in natural language.
 
-Also give it [`SKILL.md`](SKILL.md) as a skill or as custom instructions. It explains the IDs, the delta annotations, and the workflows that combine tools well.
+Also give it [`SKILL.md`](SKILL.md) as a skill or as custom instructions. It explains the IDs and the workflows that combine tools well.
 
 ### With any other assistant (REST tool gateway)
 

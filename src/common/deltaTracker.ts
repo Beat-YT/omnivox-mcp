@@ -1,6 +1,13 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { dataDir } from './dataDir';
+import { omnivoxConfig } from '../omnivox-api/config';
+
+/**
+ * Delta tracking is deprecated and will be removed. It only runs when config.json has `"DeltaTracking": true`.
+ * When it is off, nothing is stored and tools print no delta annotation. Do not use it in a new tool.
+ */
+const enabled = omnivoxConfig.DeltaTracking;
 
 type Snapshot = Record<string, number>;
 type Delta = { key: string; prev: number; curr: number; diff: number };
@@ -9,10 +16,14 @@ const STORE_PATH = path.join(dataDir, 'deltaSnapshots.json');
 
 let store: Record<string, Snapshot> = {};
 
-try {
-    store = JSON.parse(fs.readFileSync(STORE_PATH, 'utf-8'));
-} catch {
-    // First run or corrupt file — start fresh
+if (enabled) {
+    console.warn('[DeltaTracker] Delta tracking is deprecated and will be removed in a future version. To turn it off, stop the server and set "DeltaTracking": false in config.json.');
+
+    try {
+        store = JSON.parse(fs.readFileSync(STORE_PATH, 'utf-8'));
+    } catch {
+        // First run or corrupt file — start fresh
+    }
 }
 
 function persist() {
@@ -22,9 +33,11 @@ function persist() {
 
 /**
  * Stores a snapshot and returns an array of diffs vs. the previous snapshot.
- * Returns `null` on first call (no previous data to compare).
+ * Returns `null` on first call (no previous data to compare), and always when delta tracking is off.
  */
 export function computeDelta(key: string, snapshot: Snapshot): Delta[] | null {
+    if (!enabled) return null;
+
     const prev = store[key];
     store[key] = snapshot;
     persist();
@@ -77,6 +90,14 @@ export function itemDeltaText(
     }
 
     return { header: '', items };
+}
+
+/**
+ * The `- Changes:` bullet of one item, to spread into its lines. Empty when delta tracking is off.
+ */
+export function changesBullet(delta?: string): string[] {
+    if (!enabled) return [];
+    return [`- Changes: ${delta || '[no changes since last check]'}`];
 }
 
 /**

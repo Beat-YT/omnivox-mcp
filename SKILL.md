@@ -62,9 +62,9 @@ The feature is off unless the server sets `ENABLE_EXTERNAL_SERVICE_LINKS`. The t
 
 ---
 
-## Delta Tracking
+## Delta Tracking (deprecated)
 
-Many tools track changes between calls. If nothing changed, the response says `[No changes since last call]`. Use `get-overview` as your gate — only drill into specific tools for sections that show changes.
+Delta tracking is deprecated and will be removed. It is off by default; a server set up before it became optional still has it on. With it on, the summary tools and `get-overview` annotate what changed since their previous call (`- Changes: [+1 unread documents]`, or `[No changes since last call]`). With it off, none of that is printed. Do not build a workflow on these annotations: use the counts Omnivox keeps itself, as described in Knowing What Changed.
 
 ---
 
@@ -163,7 +163,7 @@ Everything above lives inside one term. The questions that weigh most on a stude
 
 Lea stays the only source for running grades in the current courses. A path question usually needs all three.
 
-**Fetch them at the right moments, and keep what you read.** Both are PDFs for your document parser. The top of the chart is a grid whose layout flat text loses, so look at that page as an image too if you can. Neither is delta-tracked: `get-overview` will never tell you they changed. They only change at known moments: when final grades are posted at the end of a term (one course at a time, until the grade deadline in `get-calendar`), after a course selection, after a withdrawal or a program change. The R score is updated later than the grades: see The R Score. Fetch them at setup, at the start of each term and at those moments, not on every check-in. Save the result to persistent context: courses left, prerequisite chains, failed and retaken courses, and the overall R score with its date. The final grades PDF only shows today's R score, so the trend across terms exists only if you recorded it.
+**Fetch them at the right moments, and keep what you read.** Both are PDFs for your document parser. The top of the chart is a grid whose layout flat text loses, so look at that page as an image too if you can. `get-overview` will never tell you they changed. They only change at known moments: when final grades are posted at the end of a term (one course at a time, until the grade deadline in `get-calendar`), after a course selection, after a withdrawal or a program change. The R score is updated later than the grades: see The R Score. Fetch them at setup, at the start of each term and at those moments, not on every check-in. Save the result to persistent context: courses left, prerequisite chains, failed and retaken courses, and the overall R score with its date. The final grades PDF only shows today's R score, so the trend across terms exists only if you recorded it.
 
 **Read the final grades PDF row by row.** The fail remark and the R score are sparse columns, and an extraction that flattens the table pins a failure on the wrong course. Check yourself: a failed course has a grade under 60. A course failed and then retaken appears once per attempt, and the failed attempt stays, in the record and in the R score.
 
@@ -213,7 +213,9 @@ These are rough guides, and cut-offs change every year with demand. Some program
 
 ### Knowing What Changed
 
-`get-overview` is your gate. It shows delta-tracked changes across everything — new docs, grades, announcements, assignments, MIO messages. Only drill into specific tools for sections that actually show changes. Don't call every tool every time.
+`get-overview` is your gate. Its "What's new?" section lists what Omnivox counts as not opened yet: documents, announcements, assignments, grades, MIO messages. `get-courses-summary` shows which course they are in. Only drill into specific tools for what actually shows something new. Don't call every tool every time.
+
+These counts cover everything still unopened, old and new alike. To know what arrived since your last check-in, keep the counts you saw in your persistent context and compare.
 
 ### Summary Tools First
 

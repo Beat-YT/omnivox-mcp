@@ -1,5 +1,5 @@
 import { GetAbsencesSommaireModel } from "@api/Lea";
-import { computeDelta, flattenSnapshot, itemDeltaText } from "@common/deltaTracker";
+import { changesBullet, computeDelta, flattenSnapshot, itemDeltaText } from "@common/deltaTracker";
 import { getDefaultTermId } from "@common/omnivoxHelper";
 import { CourseAbsence } from "@schemas/courses/absences";
 import { transformLeaAbsences } from "@transformers/courses/absences";
@@ -46,7 +46,7 @@ function formatAbsence(c: CourseAbsence, delta?: string) {
     const lines = [
         `## ${c.name || c.course_id} (${c.course_id}): ${c.total_hours_absent}h`,
         ...c.absences.map(a => `- ${a.date.slice(0, 10)}: ${a.hours}h`),
-        `- Changes: ${delta || '[no changes since last check]'}`,
+        ...changesBullet(delta),
         '',
     ];
     return lines.join('\n');

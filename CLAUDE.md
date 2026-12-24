@@ -129,10 +129,10 @@ Separate Electron app that authenticates with Omnivox and offers `session.json` 
 - `browser/` - Persistent Chrome profile (session cookies live here after first import)
 - `session.json` - Exported by the Electron auth app, one time only. On startup `src/omnivox-api/config.ts` writes its `configuration` and `device` to `config.json` and keeps its `cookies` in memory; `BrowserManager.launch()` wipes `browser/`, sets the cookies in the new profile, and deletes `session.json` once the launch succeeds. Cookies are never stored as JSON.
   - Last resort for hosts without a volume: `OMNIVOX_SESSION` (raw or base64 JSON, same content as `session.json`). It is not a `session.json`: it is only read when there is no `session.json` and `browser/` does not exist, and it then provides `config.json` and the cookies of the new profile. The volume stays the recommended setup.
-- `config.json` - Omnivox config (`DefaultPage`, `Code`, `IdAppareil`, `Device`). Loaded once into the `omnivoxConfig` instance (`OmnivoxConfig` class in `src/omnivox-api/config.ts`). `Device` is handled by `DeviceConfig` (`src/omnivox-api/DeviceConfig.ts`), which falls back to `shared/defaultDevice.json` when it is missing or incomplete. `DefaultPage` and `Code` become empty when Omnivox logs the session out; the server still starts, and tools fail with `OmnivoxSessionExpiredError` until a new session is installed.
+- `config.json` - Omnivox config (`DefaultPage`, `Code`, `IdAppareil`, `Device`) and the `DeltaTracking` setting (see Delta Tracker). Loaded once into the `omnivoxConfig` instance (`OmnivoxConfig` class in `src/omnivox-api/config.ts`). The server rewrites the file from that instance each time Omnivox changes `Code` or `DefaultPage`, so a setting is edited by hand with the server stopped. `Device` is handled by `DeviceConfig` (`src/omnivox-api/DeviceConfig.ts`), which falls back to `shared/defaultDevice.json` when it is missing or incomplete. `DefaultPage` and `Code` become empty when Omnivox logs the session out; the server still starts, and tools fail with `OmnivoxSessionExpiredError` until a new session is installed.
 - `accessKey.txt` - API access key (HTTP mode only)
 - `uploads/` - Drop folder for MIO attachments, created at startup. `upload-mio-attachment` only reads files placed here.
-- `deltaSnapshots.json` - Persisted delta tracker snapshots for "what changed since last call"
+- `deltaSnapshots.json` - Persisted delta tracker snapshots for "what changed since last call". Only read and written when delta tracking is on.
 
 ### MIO Attachments (`src/common/mioAttachments.ts`)
 
@@ -140,9 +140,17 @@ Attaching a file takes two steps. `upload-mio-attachment` takes the name of a fi
 
 No tool takes a path: a path parameter would let an injected instruction mail out any file the server process can read. A file reaches the server through the drop folder or through `POST /mio/attachments`. Uploaded files are kept in memory by ID until a message uses them, so an `attachment_id` works for one message and does not survive a restart.
 
-### Delta Tracker (`src/common/deltaTracker.ts`)
+### Delta Tracker (`src/common/deltaTracker.ts`) (deprecated)
 
-In-memory + persisted snapshot store that lets tools show what changed between calls. On subsequent calls, each item in the response gets an inline delta annotation like `[+3 total documents, +1 unread]`. First call has no delta. No changes shows `[No changes since last call]` in the header. Snapshots persist to `deltaSnapshots.json` across restarts.
+Delta tracking is deprecated and will be removed. Do not use it in a new tool. It is off by default and runs only when `config.json` has `"DeltaTracking": true`:
+
+- A new instance has no `config.json` yet. The one created from its `session.json` gets `"DeltaTracking": false`.
+- A `config.json` without the setting was written before delta tracking became optional. That instance keeps delta tracking on, and the setting appears in the file as `true` the next time the server saves it.
+- When a new `session.json` replaces `config.json`, the setting is carried over.
+
+With delta tracking on, the server logs a deprecation warning at startup and behaves as it always did: an in-memory + persisted snapshot store lets tools show what changed between calls. On subsequent calls, each item in the response gets an inline delta annotation like `[+3 total documents, +1 unread]`. First call has no delta. No changes shows `[No changes since last call]` in the header. Snapshots persist to `deltaSnapshots.json` across restarts.
+
+With delta tracking off, `computeDelta()` stores nothing and returns `null`, and `changesBullet()` returns no line, so the tools print neither the header nor the `- Changes:` bullet. `get-overview` leaves out its per-course updates and its MIO line, which are built from deltas alone, and keeps Omnivox's own notification counts.
 
 Tools with delta tracking:
 - `get-courses-summary` — 8 metrics per course (total/unread documents, announcements, assignments, evals/grades)
@@ -174,7 +182,7 @@ Tool text output is markdown. The shape below is what most tools follow and is t
 - **Nested details**: when a bullet needs its own sub-points, use a two-space indented sub-bullet.
 - **Body text**: long free-form content (a message body, an announcement text, a description) goes in a plain paragraph under its own heading, separate from the bullet list (`## Message` in `read-mio-message`). Bullets are for short fields, not prose.
 - **Dates**: print dates and times in the server's local time, in a readable form (`Mon, Oct 6 14:30`, as `get-calendar` does with `toLocaleDateString('en-CA', ...)`). Never ISO strings, never UTC, no `Z` or offset suffix. The server runs for a single account, so one timezone for everything is fine, and a local time is something the model can use directly instead of having to reason about timezones. The ISO values from `toIso()` are for schema fields, not for text output.
-- **Delta tracker**: the summary header goes right under the `# ` title, and each item gets a `- Changes: ...` bullet.
+- **Delta tracker** (deprecated, existing tools only): the summary header goes right under the `# ` title, and each item gets its `- Changes: ...` bullet from `changesBullet()`, which returns nothing when delta tracking is off.
 - **Empty results**: keep the `# ` title and add one sentence (`No events in this range.`).
 - **Multi-block output**: `get-overview` returns one text block per section, each starting with `## `, plus a final block with `annotations.audience: ['assistant']` for guidance meant only for the model.
 - **Errors**: return `isError: true` with a plain text message.
