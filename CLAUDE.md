@@ -152,6 +152,17 @@ Tools with delta tracking:
 - `get-mio-folders` — `unread_msg_count`, `total_msg_count` per folder
 - `get-overview` — `count` per service
 
+### `readOnlyHint` Convention
+
+`readOnlyHint` is a sensitivity flag in this repo. The MCP definition ("the tool does not modify its environment") is deliberately left aside: taken literally, no tool here is read-only, since Omnivox can log every request.
+
+- A tool has `readOnlyHint: true` by default.
+- A tool gets `readOnlyHint: false` when what it does actually matters: other people see it to a real degree (sending a message), or it gives access to the account (a link that is already logged in).
+- A trace is no reason to drop the hint: a read marker, a read receipt, a consultation date, a log entry or a file written on the server all leave it in place.
+- A tool that gives access to the whole account also gets `destructiveHint: true`, since any action can follow from it.
+
+Clients use the hint to decide which calls run without asking the student, and the OpenAPI document passes it on as `x-readOnly`, so a harness can offer the hinted tools alone. For a new tool, ask whether the student would want to be asked before it runs.
+
 ### Tool Output Conventions (recommended)
 
 Tool text output is markdown. The shape below is what most tools follow and is the preferred starting point for new or reworked tools. Deviate when the data reads better another way; the goal is output that an LLM can scan, not strict uniformity.
