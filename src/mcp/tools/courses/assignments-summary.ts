@@ -1,5 +1,5 @@
 import { GetTravauxSommaireModel } from "@api/Lea";
-import { computeDelta, flattenSnapshot, itemDeltaText } from "@common/deltaTracker";
+import { changesBullet, computeDelta, flattenSnapshot, itemDeltaText } from "@common/deltaTracker";
 import { getDefaultTermId } from "@common/omnivoxHelper";
 import { termIdSchema } from "@common/validation";
 import { TravauxSommaireModel } from "@typings/Lea/TravauxSommaireModel";
@@ -62,7 +62,7 @@ function formatCourse(c: TravauxSommaireModel.ListeSommaire, delta?: string) {
     return [
         `## ${c.NomCours} (${courseId(c)})`,
         ...details,
-        `- Changes: ${delta || '[no changes since last check]'}`,
+        ...changesBullet(delta),
         '',
     ].join('\n');
 }

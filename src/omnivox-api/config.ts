@@ -15,14 +15,23 @@ export class OmnivoxConfig {
     IdAppareil: string;
     Device: DeviceConfig;
 
+    /**
+     * Whether tools annotate what changed since their last call (`@common/deltaTracker`).
+     * @deprecated Delta tracking will be removed. It is off unless config.json turns it on.
+     */
+    DeltaTracking: boolean;
+
     /** Cookies of a new session, until BrowserManager has put them in an empty profile */
     sessionCookies: any[] | null = null;
 
     constructor() {
+        // Read first: a new session replaces the file, and the setting has to outlive it
+        this.DeltaTracking = readDeltaTracking();
+
         const session = readSession();
         if (session) {
             fs.mkdirSync(dataDir, { recursive: true });
-            fs.writeFileSync(configPath, JSON.stringify({ ...session.configuration, Device: session.device }, null, 2));
+            fs.writeFileSync(configPath, JSON.stringify({ ...session.configuration, Device: session.device, DeltaTracking: this.DeltaTracking }, null, 2));
             this.sessionCookies = session.cookies;
         }
 
@@ -48,7 +57,7 @@ export class OmnivoxConfig {
     update(changes: { DefaultPage?: string; Code?: string }) {
         Object.assign(this, changes);
 
-        const file = { DefaultPage: this.DefaultPage, Code: this.Code, IdAppareil: this.IdAppareil, Device: this.Device.data };
+        const file = { DefaultPage: this.DefaultPage, Code: this.Code, IdAppareil: this.IdAppareil, Device: this.Device.data, DeltaTracking: this.DeltaTracking };
         fs.writeFile(configPath, JSON.stringify(file, null, 2), (err) => {
             if (err) console.error('Error writing config.json:', err);
         });
@@ -59,6 +68,22 @@ export class OmnivoxConfig {
         this.sessionCookies = null;
         fs.rmSync(sessionPath, { force: true });
     }
+}
+
+/**
+ * The `DeltaTracking` setting of config.json. A new instance has no config.json yet and starts with it off.
+ * A config.json without the setting was written before delta tracking became optional: that instance keeps it on.
+ */
+function readDeltaTracking(): boolean {
+    let file: any;
+    try {
+        file = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
+    } catch {
+        return false;
+    }
+
+    const setting = file?.DeltaTracking;
+    return setting === undefined || setting === true;
 }
 
 function readSession() {
