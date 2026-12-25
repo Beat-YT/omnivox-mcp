@@ -40,10 +40,15 @@ mcpServer.registerTool('get-courses-summary',
         const dt = itemDeltaText(deltas, m => m.replace(/_/g, ' '));
 
         const header = `# Courses — term ${summary.term_id} (${summary.courses.length})`;
-        const courses = summary.courses.map(c => formatCourse(c, absenceHours?.get(c.id), dt?.items[c.id]));
+        const allCourses = summary.courses.length ? [...formatPage('All courses', addUp(summary.courses), totalHours(summary.courses, absenceHours)), ''] : [];
+        const courses = summary.courses.flatMap(c => [
+            ...formatPage(`${c.title} (${c.id})`, c, absenceHours?.get(c.id)),
+            ...changesBullet(dt?.items[c.id]),
+            '',
+        ]);
 
         return {
-            content: [{ type: 'text', text: [header, dt?.header, '', ...courses].filter(l => l != null).join('\n') }],
+            content: [{ type: 'text', text: [header, dt?.header, '', ...allCourses, ...courses].filter(l => l != null).join('\n') }],
         };
     }
 )
@@ -60,12 +65,14 @@ async function getAbsenceHours(model: DefaultModel.ResponseModel) {
     return new Map((absences.ListeSommaire ?? []).map(c => [`${c.NoCours}.${c.NoGroupe}`, c.TotalNbHeureAbsence ?? 0]));
 }
 
-/** One course as its Lea page shows it: a count per module, with the unread ones */
-function formatCourse(c: CourseItem, absenceHours?: number, delta?: string) {
+type Counts = Omit<CourseItem, 'id' | 'title' | 'course_code' | 'group'>;
+
+/** A Lea page, the same for one course and for all of them: a count per module, with the unread ones */
+function formatPage(heading: string, c: Counts, absenceHours?: number | null) {
     const count = (total?: number, unread?: number) => `${total ?? 0}${unread ? ` (${unread} unread)` : ''}`;
 
     const lines = [
-        `## ${c.title} (${c.id})`,
+        `## ${heading}`,
         `- Announcements: ${count(c.total_announcements, c.unread_announcements)}`,
         `- Documents: ${count(c.total_documents, c.unread_documents)}`,
         `- Assignments: ${count(c.total_assignments, c.unread_assignments)}`,
@@ -76,7 +83,28 @@ function formatCourse(c: CourseItem, absenceHours?: number, delta?: string) {
         lines.push(`- Absences: ${absenceHours}h`);
     }
 
-    lines.push(...changesBullet(delta));
-    lines.push('');
-    return lines.join('\n');
+    return lines;
+}
+
+/** The counts of the page for all courses, added up from the courses listed so that both always agree */
+function addUp(courses: CourseItem[]): Counts {
+    const sum = (key: keyof Counts) => courses.reduce((total, c) => total + (c[key] ?? 0), 0);
+
+    return {
+        total_announcements: sum('total_announcements'),
+        unread_announcements: sum('unread_announcements'),
+        total_documents: sum('total_documents'),
+        unread_documents: sum('unread_documents'),
+        total_assignments: sum('total_assignments'),
+        unread_assignments: sum('unread_assignments'),
+        total_evals: sum('total_evals'),
+        unread_grades: sum('unread_grades'),
+    };
+}
+
+function totalHours(courses: CourseItem[], absenceHours: Map<string, number> | null) {
+    if (!absenceHours) return null;
+
+    const hours = courses.reduce((total, c) => total + (absenceHours.get(c.id) ?? 0), 0);
+    return Math.round(hours * 100) / 100;
 }
