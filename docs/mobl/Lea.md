@@ -44,6 +44,8 @@ Module keys observed: `Communiques`, `Documents`, `Travaux`, `Notes`, `Evenement
 
 The first entry in `ListeCours` (with `IdCoursGroupe: 0` and null course info) contains aggregate notification counts across all courses.
 
+A course entry was observed with `Communiques`, `Documents`, `Travaux`, `Notes`, `Evenements` and `ClasseDistance` only. `Enseignants`, `SitesWeb`, `Absences` and `Forum` were observed on the aggregate entry alone, so the default model gives no absences per course: those come from `GetAbsencesSommaireModel`. On the aggregate entry, `Absences.NotificationsTotal` was the total of the hours of absence with the fraction dropped (`15` for courses adding up to 15.5 hours).
+
 ---
 
 ## POST /Mobl/LeaCommun/EnregistrerFiltresClasseDistance
